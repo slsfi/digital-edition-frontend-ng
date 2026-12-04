@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 ### Changed
 
 - Deps: update `@angular/core` to 22.3.2.
+- Deps: update `@ionic/angular` and `@ionic/angular-server` to 9.0.15.
 - Deps: update `marked` to 18.4.0.
 
 

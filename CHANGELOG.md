@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - Deps: update `dom-serializer` to 3.2.0.
 - Deps: update `domutils` to 4.1.1.
 - Deps: update `marked` to 18.4.0.
+- Deps: update transitive dependencies.
 
 
 

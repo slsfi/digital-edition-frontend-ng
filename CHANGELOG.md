@@ -8,14 +8,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+
+
+## [4.2.3] – 2026-12-04
+
 ### Changed
 
-- Deps: update `@angular/core` to 22.3.2.
-- Deps: update `@ionic/angular` and `@ionic/angular-server` to 9.0.15.
-- Deps: update `dom-serializer` to 3.2.0.
-- Deps: update `domutils` to 4.1.1.
-- Deps: update `marked` to 18.4.0.
-- Deps: update transitive dependencies.
+- Deps: update `@angular/core` to 22.3.2. ([4aa9332](https://github.com/slsfi/digital-edition-frontend-ng/commit/4aa933248585352b0833bcc582eab2d8ddf5b290))
+- Deps: update `@ionic/angular` and `@ionic/angular-server` to 9.0.15. ([1753f8a](https://github.com/slsfi/digital-edition-frontend-ng/commit/1753f8a4dbe9112dd64692e06307ecd3e9b80e00))
+- Deps: update `dom-serializer` to 3.2.0. ([bb56977](https://github.com/slsfi/digital-edition-frontend-ng/commit/bb56977d6011221579a11fd6f4828017bc70d981))
+- Deps: update `domutils` to 4.1.1. ([637d63f](https://github.com/slsfi/digital-edition-frontend-ng/commit/637d63fde5f1dd227162c76039f349f9a3b144a1))
+- Deps: update `marked` to 18.4.0. ([e59a7b3](https://github.com/slsfi/digital-edition-frontend-ng/commit/e59a7b308afcbb5730bd01e33156686f168197a5))
+- Deps: update transitive dependencies. ([97b6004](https://github.com/slsfi/digital-edition-frontend-ng/commit/97b60041ec1b375c2501c884cf420eda00acfcde))
 
 
 
@@ -1773,7 +1777,8 @@ siteLogoDimensions: {
 
 
 
-[unreleased]: https://github.com/slsfi/digital-edition-frontend-ng/compare/4.2.2...HEAD
+[unreleased]: https://github.com/slsfi/digital-edition-frontend-ng/compare/4.2.3...HEAD
+[4.2.3]: https://github.com/slsfi/digital-edition-frontend-ng/compare/4.2.2...4.2.3
 [4.2.2]: https://github.com/slsfi/digital-edition-frontend-ng/compare/4.2.1...4.2.2
 [4.2.1]: https://github.com/slsfi/digital-edition-frontend-ng/compare/4.2.0...4.2.1
 [4.2.0]: https://github.com/slsfi/digital-edition-frontend-ng/compare/4.1.1...4.2.0

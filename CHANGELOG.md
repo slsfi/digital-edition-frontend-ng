@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+### Changed
+
+- Deps: update `marked` to 18.4.0.
+
 
 
 ## [4.2.2] – 2026-11-25

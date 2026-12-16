@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 - Custom CSS variable `--article-toc-level-2-font-weight` for setting the font weight of level 2 items in article table of contents. Defaults to bold.
 
+### Fixed
+
+- Add top margin to dateline preceded by byline in hgroup in TEI v2 styles.
+
 
 
 ## [4.2.3] – 2026-12-04

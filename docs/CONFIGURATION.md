@@ -483,7 +483,9 @@ Unlike numeric collection-selection/exclusion lists, the sorting lists below use
 
 ### Content grid
 
-The grid is displayed when `page.home.showContentGrid` is enabled. Collection cards use `collections.order`; these options add other content or change presentation.
+The content page displays the grid. Enable `page.home.showContentGrid` to show it on the home page as well. Collection cards follow `collections.order`.
+
+The grid adapts to its available width. Narrow layouts show one card per row with the title beside the thumbnail. Wider layouts place the title below the cover and add columns as space allows. The home page uses smaller cards than the content page. At the default font size, a 750px wide home grid fits three cards per row and a 900px wide grid fits four.
 
 Collection cover metadata uses the source selected by `collections.useStaticCoverData`, shared with collection cover pages. The collection list and titles still come from the backend. Cover paths identify full-size images; the grid inserts `_thumb` before the extension.
 
@@ -495,7 +497,7 @@ Collection cover metadata uses the source selected by `collections.useStaticCove
 | `component.contentGrid.mediaCollectionCoverURL` | `string`: public image URL/path, or `''` | `''` | Cover image for that media-collection entry. |
 | `component.contentGrid.mediaCollectionCoverAltTexts` | Object mapping locale codes to strings | `{}` | Localized media-collection cover descriptions. |
 | `component.contentGrid.mediaCollectionCoverAltTexts.<locale>` | `string` | Translated `MainSideMenu.MediaCollections` label | Alt text for that language. |
-| `component.contentGrid.showTitles` | `boolean` | `true` | Show card titles. |
+| `component.contentGrid.showTitles` | `boolean` | `true` | Show titles below the covers. The single-column layout always shows titles. |
 
 ### Facsimiles
 

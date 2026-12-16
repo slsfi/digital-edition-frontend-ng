@@ -1,7 +1,7 @@
 import { Component, DestroyRef, LOCALE_ID, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { IonCol, IonGrid, IonRow, IonSpinner } from '@ionic/angular';
+import { IonSpinner } from '@ionic/angular';
 import { catchError, forkJoin, from, map, mergeMap, Observable, of, switchMap, toArray } from 'rxjs';
 
 import { config } from '@config';
@@ -21,7 +21,7 @@ import { CollectionsService } from '@services/collections.service';
   selector: 'content-grid',
   templateUrl: './content-grid.component.html',
   styleUrls: ['./content-grid.component.scss'],
-  imports: [IonCol, IonGrid, IonRow, IonSpinner, RouterLink, ParentChildPagePathPipe]
+  imports: [IonSpinner, RouterLink, ParentChildPagePathPipe]
 })
 export class ContentGridComponent {
   // -----------------------------------------------------------------------------

@@ -1198,9 +1198,9 @@ div.tei {
 
   /* The footnote indicator */
   span.footnoteindicator {
+    cursor: pointer;
     font-size: 0.83em;
     line-height: 0.5em;
     vertical-align: super;
-    cursor: pointer;
   }
 }

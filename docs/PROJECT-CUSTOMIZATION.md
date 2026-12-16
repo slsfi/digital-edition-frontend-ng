@@ -219,7 +219,7 @@ In `src/project/config.ts`, `app.prebuild.featureBasedRoutes` defaults to `false
 
 The filtering rules use menu flags and related content settings. For example, the ebook route requires both `component.mainSideMenu.items.ebooks` and at least one `ebooks` entry; search remains included when either its side-menu item or the top-menu search button is enabled. Custom top-level routes without a filtering rule remain included. Route filtering is not an authorization mechanism.
 
-`npm run build:ssr` generates the route artifacts before building. During development, the browser uses the canonical routes, so check the production build to verify that inactive routes were omitted. `npm start` and `npm run start:fi` generate server-rendering metadata before serving; after changing feature/auth configuration while a server is running, run `npm run generate-routes` and restart the development server. Generate routes first when invoking Angular build/serve commands directly.
+`npm run build:ssr` generates the route artifacts before building. During development, the browser uses the canonical routes, so check the production build to verify that inactive routes were omitted. `npm start` and `npm run start:fi` generate server-rendering metadata before serving. After changing feature/auth configuration, restart the development server. Run `npm run generate-build-data` first when invoking Angular build/serve commands directly.
 
 The generated route files are build outputs. Do not edit them to customize the edition. Changes to route declarations or to the filtering rules are source development, documented in [route-generation internals](DEVELOPMENT.md#feature-based-route-generation).
 
@@ -233,10 +233,10 @@ The fork's root [`README.md`](../README.md) should describe the edition rather t
 
 Update `name`, `description`, and `homepage` in [`package.json`](../package.json) for the edition. Set `version` according to the edition's release/build naming described in [deployment](DEPLOYMENT.md#building). Keep `package-lock.json` in sync: use `npm version --no-git-tag-version <release-tag>` for release versions, or `npm install --package-lock-only` after changing package identity metadata.
 
-Adjust the development `start` scripts to the locales/configurations selected in [internationalization](#internationalization). Keep the route-generation lifecycle hook paired with every start script. For example, if the fork defines an `en` build configuration, its default launcher can be:
+Adjust the development `start` scripts to the locales/configurations selected in [internationalization](#internationalization). Pair each start script with a hook that generates routes and local image dimensions. For example, a fork with an `en` build configuration can use this launcher.
 
 ```json
-"prestart": "npm run generate-routes",
+"prestart": "npm run generate-build-data",
 "start": "ng serve --configuration=development,en"
 ```
 
@@ -303,6 +303,10 @@ The [Topelius fork](https://github.com/slsfi/topelius-frontend/blob/production/n
 ## Public assets and crawler documents
 
 Add edition files under `public/assets/` and reference their public URL rather than their source location. For example, `public/assets/images/banner.jpg` is referenced as `assets/images/banner.jpg`, not `public/assets/images/banner.jpg`. Angular copies public files into each emitted locale's browser output. Locale-prefixed asset requests use that locale's copy; unprefixed requests use the configured default locale.
+
+`npm start`, `npm run start:fi` and `npm run build:ssr` read image dimensions under `public/assets/images/` automatically. The content grid uses the dimensions of each local `_thumb` file to reserve space while it loads. Keep supplying the same originals and thumbnails. Remote, missing or unreadable files keep their existing URLs and render without dimension attributes.
+
+After adding, replacing or removing images during development, run `npm run generate-image-metadata` or restart the development server. The generated `src/project/data/image-metadata.generated.ts` is ignored by Git. It is independent of `collection-covers.ts` and requires no backend requests. Custom launchers that only generate routes still work, but skip refreshing the image dimensions.
 
 Replace [`public/favicon.ico`](../public/favicon.ico) for the edition's favicon. Both the current `favicon.ico` URL and the compatibility `assets/icon/favicon.ico` URL are emitted from that file. Font selection and source references are covered in the [theming guide](THEMING.md).
 

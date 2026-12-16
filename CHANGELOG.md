@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 - Base app `backendBaseURL` changed to `https://topelius-api.sls.fi/digitaledition` in project config because `https://api.sls.fi` has been closed. Project forks must not adopt this change, but rather retain their configured `backendBaseURL`.
 - Improve footnote marker styling in Markdown texts and collection introductions.
+- Let the content grid add columns on wide screens and fit four cards per row in a 900px home page grid.
 
 ### Fixed
 

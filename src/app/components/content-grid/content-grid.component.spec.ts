@@ -63,6 +63,27 @@ describe('ContentGridComponent collection covers', () => {
     Object.assign(collectionCovers, originalCovers);
   });
 
+  it('replaces the loading indicator with a list of linked cards, including items without a cover', async () => {
+    const fixture = TestBed.createComponent(ContentGridComponent);
+    const http = TestBed.inject(HttpTestingController);
+    const element: HTMLElement = fixture.nativeElement;
+    fixture.detectChanges();
+
+    expect(element.querySelector('ion-spinner')).not.toBeNull();
+    expect(element.querySelector('ul')).toBeNull();
+
+    http.expectOne(`${endpoint}sv-08-203`).flush({ content: 'No cover image' });
+    http.expectOne(`${endpoint}sv-08-204`).flush({ content: '![Second](assets/second.jpg)' });
+    await fixture.whenStable();
+
+    expect(element.querySelector('ion-spinner')).toBeNull();
+    const cards = element.querySelectorAll('ul > li > a[href]');
+    expect(Array.from(cards, card => card.querySelector('h2')?.textContent))
+      .toEqual(['Second collection', 'First collection']);
+    expect(cards[0].querySelector('img')?.getAttribute('loading')).toBe('lazy');
+    expect(cards[1].querySelector('img')).toBeNull();
+  });
+
   it('retains backend loading, configured order, filtering, and thumbnails when the flag is omitted', async () => {
     delete config.collections.useStaticCoverData;
     const fixture = TestBed.createComponent(ContentGridComponent);

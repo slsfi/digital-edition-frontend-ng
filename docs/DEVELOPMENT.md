@@ -63,13 +63,21 @@ Fork settings belong in the project customization guide: [SSR proxy trust](PROJE
 
 ## Angular development server
 
-`npm start` serves Swedish and `npm run start:fi` serves Finnish on port 4200. Both commands generate route metadata before starting Angular's development server, so they work without pre-existing ignored route outputs. To run both locales at once, choose another port for one server, for example `npm run start:fi -- --port 4202`.
+`npm start` serves Swedish and `npm run start:fi` serves Finnish on port 4200. Both commands run `npm run generate-build-data` to generate routes and [local image dimensions](#local-image-dimensions) before starting Angular's development server. To run both locales at once, choose another port for one server, for example `npm run start:fi -- --port 4202`.
 
 The development server renders through SSR and then starts the browser application. Each server uses one locale with a `/` base href; production's locale-prefixed dispatch is verified separately with `npm run serve:ssr`. Development source maps include TypeScript and SCSS source content.
 
 Angular applies hot updates to component templates/styles and global styles where supported, including `src/project/global-overrides.scss`. Project SCSS is compiled as a global stylesheet rather than copied as a public asset. TypeScript logic changes reload the page. A full reload clears unsaved component state, such as an index search term. See [Angular's HMR guidance](https://angular.dev/tools/cli/build-system-migration#hot-module-replacement).
 
-The browser router uses the canonical `app.routes.ts` during development. Development SSR also consumes generated server-rendering metadata, so run `npm run generate-routes` after changing auth/feature-route configuration or route declarations while a server is running. When invoking `ng serve` directly instead of the npm start commands, generate routes first.
+The browser router uses the canonical `app.routes.ts` during development. Development SSR also consumes generated server-rendering metadata, so run `npm run generate-routes` after changing auth/feature-route configuration or route declarations while a server is running. When invoking `ng serve` directly, run `npm run generate-build-data` first.
+
+### Local image dimensions
+
+[`prebuild-generate-image-metadata.js`](../prebuild-generate-image-metadata.js) uses the build-only `image-size` package to read local image headers under `public/assets/images/`. It writes a sorted map from public paths to display dimensions in `src/project/data/image-metadata.generated.ts`. Unreadable images produce a warning. Run `npm run generate-image-metadata` to refresh only this file.
+
+The `@image-metadata` alias resolves to the generated file or an empty map when it is absent. This keeps tests and existing launchers working on clean checkouts. The grid looks up each final thumbnail URL once, after combining all content sources. Matching ignores query strings and fragments and decodes URL escapes. Both server and browser omit the width and height attributes for unknown images.
+
+Every grid image uses `loading="lazy"` on both the content page and the home page. Intrinsic dimensions reserve space before each download, so the browser can decide which thumbnails to load based on their distance from the viewport.
 
 
 ## Run Docker images locally on Windows
@@ -170,6 +178,7 @@ Use the Angular/Vitest unit suite as the primary automated check, with the scrip
 - `npm run test:ci`: run the full Angular/Vitest unit suite once with jsdom; use this for pre-PR verification.
 - `npm run test:source-encoding`: validate source-file encoding and BOM usage.
 - `npm run test:routes-parser`: verify route parser/generator behavior; run it after changes to `prebuild-generate-routes.js` or generator-facing route syntax in `src/app/app.routes.ts`.
+- `npm run test:image-metadata` checks the image generator against local fixtures, including rotated images and missing or invalid assets.
 - `npm run test:static-collection-menus`: verify that shared non-multilingual TOCs are fetched once, per-locale menu files and sitemap collection URLs are generated, and TOC requests handle retries, large responses, connection reuse and compression; run it after changes to `prebuild-generate-static-collection-menus.js`, `prebuild-generate-sitemap.js`, or shared fetch behavior in `prebuild-common-fns.js`.
 - `npm run test:ssr:smoke`: verify selected SSR/CSR responses, SEO/default-language URLs, and missing-static-file behavior against a running SSR app; build and start the app first, or pass `--base-url` to target another running environment.
 - `npm run test:ssr:server`: build SSR, import the middleware from the emitted server entry, and exercise it with a spy in place of Angular. Verify static/probe short-circuits, cache policies, dynamic limiting, locale paths, and trusted-proxy behavior without rendering Angular. The imported entry starts no listener; fixture apps use temporary local HTTP servers.
@@ -366,9 +375,9 @@ Build behavior:
 - development builds/serve use `src/app/app.routes.ts` directly (all routes enabled)
 - `npm start` and `npm run start:fi` generate the server-rendering route metadata before starting development SSR
 - production builds replace `src/app/app.routes.ts` with `src/app/app.routes.generated.ts` using Angular `fileReplacements`
-- `build:ssr` runs `generate-routes` explicitly before the production build
+- `build:ssr` runs `generate-build-data` before the production build, including `generate-routes`
 
-If you run Angular CLI build or serve commands directly, run `npm run generate-routes` first.
+If you run Angular CLI build or serve commands directly, run `npm run generate-build-data` first.
 
 Parser smoke tests:
 

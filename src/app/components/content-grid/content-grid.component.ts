@@ -12,6 +12,7 @@ import { ContentItem } from '@models/content-item.models';
 import { ParentChildPagePathPipe } from '@pipes/parent-child-page-path.pipe';
 import { CollectionCoverService } from '@services/collection-cover.service';
 import { CollectionsService } from '@services/collections.service';
+import { getImageDimensions } from 'src/app/utils/image-metadata';
 
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -70,6 +71,7 @@ export class ContentGridComponent {
           const lastIndex = imageURL?.lastIndexOf('.') ?? -1;
           if (imageURL && lastIndex > -1) {
             item.imageURL = imageURL.substring(0, lastIndex) + '_thumb' + imageURL.substring(lastIndex);
+            item.imageDimensions = getImageDimensions(item.imageURL);
           }
         });
         return items;

@@ -29,7 +29,7 @@ For example, if the base app is on version `1.0.2`, the release targets the `pro
 
 The Docker images built this way are pushed to and stored in the [GitHub Container Registry][ghcr_docs].
 
-The production build command `npm run build:ssr` runs route generation and one integrated `@angular/build:application` build for the browser and server. Route filtering follows the settings described in [project customization](PROJECT-CUSTOMIZATION.md#feature-based-route-generation).
+The production build command `npm run build:ssr` generates routes and local image dimensions, then runs one integrated `@angular/build:application` build for the browser and server. Route filtering follows the settings described in [project customization](PROJECT-CUSTOMIZATION.md#feature-based-route-generation).
 
 The integrated application build emits browser files under `dist/app/browser/<locale subPath>` and the ESM runtime at `dist/app/server/server.mjs`. `npm run serve:ssr` starts it on port 4201 (or `PORT`). Browser CSR shells are named `index.csr.html`. Docker and benchmarks use the canonical npm command; emitted locales and their URL subpaths are configured in `angular.json`.
 

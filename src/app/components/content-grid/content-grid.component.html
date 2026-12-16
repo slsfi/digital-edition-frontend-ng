@@ -7,7 +7,14 @@
         <a [routerLink]="item.type !== 'media-collection' ? ('/' + item.type | parentChildPagePath: item.id) : ('/' + item.type)"
            [title]="item.title">
           @if (item.imageURL) {
-            <img [src]="item.imageURL" [alt]="item.imageAltText" loading="lazy">
+            <!-- Bind src as an attribute so Angular applies the dimensions first. -->
+            <img
+              loading="lazy"
+              [attr.width]="item.imageDimensions?.width"
+              [attr.height]="item.imageDimensions?.height"
+              [attr.src]="item.imageURL"
+              [alt]="item.imageAltText"
+            >
           }
           <h2 [class.hide-title]="!showTitles">{{ item.title }}</h2>
         </a>

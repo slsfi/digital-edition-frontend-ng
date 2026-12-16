@@ -487,7 +487,7 @@ The content page displays the grid. Enable `page.home.showContentGrid` to show i
 
 The grid adapts to its available width. Narrow layouts show one card per row with the title beside the thumbnail. Wider layouts place the title below the cover and add columns as space allows. The home page uses smaller cards than the content page. At the default font size, a 750px wide home grid fits three cards per row and a 900px wide grid fits four.
 
-Collection cover metadata uses the source selected by `collections.useStaticCoverData`, shared with collection cover pages. The collection list and titles still come from the backend. Cover paths identify full-size images; the grid inserts `_thumb` before the extension.
+Collection cover metadata uses the source selected by `collections.useStaticCoverData`, shared with collection cover pages. The collection list and titles still come from the backend. Cover paths identify full-size images. For all card types, the grid inserts `_thumb` before the extension and uses [automatically generated dimensions](PROJECT-CUSTOMIZATION.md#public-assets-and-crawler-documents) when the thumbnail is available locally. No dimensions are needed in the configuration.
 
 | Option | Type / possible values | Default / fallback | Description |
 | --- | --- | --- | --- |

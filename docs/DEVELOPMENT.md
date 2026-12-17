@@ -64,7 +64,9 @@ With [on-the-fly compression](PROJECT-CUSTOMIZATION.md#compression) enabled, rep
 
 Production Angular builds set Express's `env` to `production` without changing `process.env.NODE_ENV`. This keeps stack traces in server logs and out of responses from [Express's default error handler](https://expressjs.com/en/guide/error-handling/#the-default-error-handler), even when running `npm run serve:ssr` with `NODE_ENV` unset. Development builds retain Express's default environment selection.
 
-For requests that reach Node, [`src/server.ts`](../src/server.ts) combines the configured hop limit and proxy address list to resolve Express's `req.ip`. Static files and probes return before the limiter; the resolved IP is used to limit dynamic-render requests.
+For requests that reach Node, [`src/server.ts`](../src/server.ts) combines the configured hop limit and proxy address list to resolve Express's `req.ip`. The SSR rate limiter uses this address for dynamic requests.
+
+Express serves static files and probes before the limiter. Missing files under `/assets/`, `/svg/` and `/static-html/` return 404 immediately, regardless of extension. The same applies to known static extensions such as `.js` and `.css` elsewhere, except under `/ebook/` where filenames can be application routes. These rules apply with and without a locale prefix.
 
 The Express middleware also checks the immediate peer before accepting `X-Forwarded-Host` and `X-Forwarded-Proto`. This is a narrow check of those two origin headers. Express handles the client-IP chain, and Angular filters unsupported forwarding headers, including `Forwarded` and `X-Forwarded-Prefix`. The peer check uses a trust function compiled at startup, with no per-request network lookup or scan of all headers. In the standard `HAProxy -> nginx -> Node` chain, nginx is the immediate peer; the check also protects alternate paths to Node.
 

@@ -198,9 +198,9 @@ export function configureSsrMiddleware(app: express.Express, options: SsrMiddlew
 /**
  * Creates the static-file and probe middleware for one locale's browser output.
  *
- * Existing files, missing known static extensions, missing static HTML, and DevTools probes
- * return before Angular rendering. Unmatched application routes, including ebook PDF paths, fall
- * through to the next handler. Mount this router at the locale's URL prefix.
+ * Serve existing files and return early for missing static files and DevTools probes.
+ * Application routes, including ebook PDF paths, fall through to the next handler.
+ * Mount this router at the locale's URL prefix.
  *
  * @param browserFolder Locale browser directory containing the files to serve.
  * @returns A router retaining the public-file, asset, and hashed-output cache policies.
@@ -227,9 +227,9 @@ function staticFiles(browserFolder: string): express.Router {
   // Other browser output is intended to be hashed and can use long-term caching.
   router.use(express.static(browserFolder, { maxAge: '1y', index: false, redirect: false }));
 
-  // Missing images, fonts, media, PDFs, and similar files should return a fast 404
-  // without reaching Angular or consuming SSR limiter capacity.
+  // Missing static files should return 404 without rendering or consuming SSR quota.
   const staticExtensions = new Set([
+    '.js', '.css',
     '.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp', '.avif', '.ico',
     '.woff', '.woff2', '.ttf', '.otf', '.eot',
     '.mp4', '.webm', '.mp3', '.wav', '.ogg', '.pdf', '.txt'
@@ -240,6 +240,11 @@ function staticFiles(browserFolder: string): express.Router {
     // Ebook URLs can end in .pdf while still being application routes.
     if (staticExtensions.has(ext) && !pathname.startsWith('/ebook/')) {
       res.status(404).send('File with ' + ext + ' extension not found');
+      return;
+    }
+    // These directories contain only static files, including files without extensions.
+    if (pathname.startsWith('/assets/') || pathname.startsWith('/svg/')) {
+      res.status(404).send('File not found');
       return;
     }
     next();

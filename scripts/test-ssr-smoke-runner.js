@@ -10,6 +10,7 @@
  *   - Rejection of empty SSR content, protected SSR content, and unexpected redirects.
  *   - Expected permanent redirects require the correct status and Location header.
  *   - Explicit Host/proxy headers through both HTTP request implementations.
+ *   - Rejection of X-Powered-By and nginx version disclosure.
  *   - Code-owned RegExp checks and literal-only JSON case-file validation.
  *
  * Creates a temporary local HTTP server and JSON fixtures, and invokes the smoke
@@ -90,7 +91,12 @@ async function main() {
       res.end();
     } else if (req.url === '/shell') {
       res.end(csrHtml);
+    } else if (req.url === '/exposed-headers') {
+      res.setHeader('X-Powered-By', 'Express');
+      res.setHeader('Server', 'nginx/1.30.0');
+      res.end(ssrHtml);
     } else {
+      res.setHeader('Server', 'nginx');
       res.end(ssrHtml + `<p>${req.headers.host}</p>`);
     }
   });
@@ -110,6 +116,14 @@ async function main() {
     });
     assert.equal(forwarded.passed, true);
     console.log('PASS: raw HTTP checks reject redirects/shells and preserve explicit proxy Host headers');
+
+    for (const headers of [undefined, { Host: 'edition.example' }]) {
+      const exposed = await runTest(baseUrl, 5000, { ...testCase, route: '/exposed-headers', headers });
+      assert.equal(exposed.passed, false);
+      assert.ok(exposed.errors.some(error => error.includes('X-Powered-By')));
+      assert.ok(exposed.errors.some(error => error.includes('nginx version')));
+    }
+    console.log('PASS: response checks reject X-Powered-By and nginx version disclosure');
 
     const redirectCase = {
       name: 'Permanent redirect', route: '/permanent-redirect', renderMode: 'none',

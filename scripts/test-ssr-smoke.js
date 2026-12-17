@@ -865,7 +865,10 @@ async function runTest(baseUrl, timeoutMs, testCase) {
   if (testCase.renderMode !== 'none' && !/\buser-agent\b/i.test(response.headers.vary || '')) {
     errors.push('Dynamic response is missing Vary: User-Agent');
   }
-  for (const header of testCase.absentHeaders || []) {
+  if (/\bnginx\/\d/i.test(response.headers.server || '')) {
+    errors.push('Server header exposes the nginx version');
+  }
+  for (const header of ['X-Powered-By', ...(testCase.absentHeaders || [])]) {
     if (response.headers[header.toLowerCase()] !== undefined) {
       errors.push(`Response unexpectedly contains header ${header}`);
     }

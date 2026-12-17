@@ -55,6 +55,7 @@ const defaultLocale = getDefaultServerLocale(locales, defaultLanguage);
 
 // Create the Express app here so its setup, Angular handler, and listener stay together.
 export const app = express();
+app.disable('x-powered-by');
 
 // Serve static files and probes before limiting requests that reach the Angular handler.
 configureSsrMiddleware(app, {

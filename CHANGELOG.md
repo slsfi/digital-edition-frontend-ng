@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - Let the content grid add columns on wide screens and fit four cards per row in a 900px home page grid.
 - Reserve space for lazy-loaded content grid thumbnails using local image dimensions read at build time.
   - Forks with custom development launchers should replace `npm run generate-routes` with `npm run generate-build-data` in their `prestart` and `prestart:<locale>` scripts in `package.json` to enable automatic image dimensions during development.
+- Hide the nginx version in the `Server` header and nginx error pages, and disable Express's `X-Powered-By` response header.
 
 ### Fixed
 

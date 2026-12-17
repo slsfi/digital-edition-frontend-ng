@@ -40,6 +40,7 @@
     "test:routes-parser": "node ./scripts/test-prebuild-generate-routes.js",
     "test:image-metadata": "node --test ./scripts/test-prebuild-generate-image-metadata.js",
     "test:build-output": "node ./scripts/test-build-output.js",
+    "test:nginx": "node --test ./scripts/test-nginx-static.js",
     "test:static-collection-menus": "node ./scripts/test-prebuild-generate-static-collection-menus.js",
     "test:collection-covers": "node --test ./scripts/test-generate-collection-covers.js",
     "test:ssr:smoke": "node ./scripts/test-ssr-smoke.js",

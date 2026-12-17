@@ -281,13 +281,15 @@ For requests from the configured proxy, the [nginx real IP module](https://nginx
 
 #### Default locale
 
-Set `$default_locale` to the emitted subpath of the edition's configured default language. For example:
+Set `$default_locale` to the `angular.json` subpath for the language selected by `app.i18n.defaultLanguage` in `src/project/config.ts`. For an edition with English at `/en/`, use the following setting.
 
 ```nginx
 set $default_locale en;
 ```
 
-nginx uses this value to find unprefixed static files and root `/robots.txt` and `/sitemap.txt` in the default locale's browser directory. It must agree with `app.i18n.defaultLanguage` in `src/project/config.ts` and the locale's `subPath` in `angular.json`; see [internationalization](#internationalization).
+nginx serves `/robots.txt` and `/sitemap.txt` from this directory. For other unprefixed static files, nginx checks the requested path first and then the default locale's directory. See [internationalization](#internationalization).
+
+With `en` as the default, `/assets/images/banner.jpg` and `/en/assets/images/banner.jpg` use the same one-day cache policy. Unprefixed bundles and fonts such as `/media/font-HASH.woff2` also use the default locale and retain the one-year immutable policy. Keep files that can change without a filename change under `public/assets/`. An explicit locale prefix never falls back to another locale for these files.
 
 #### Compression
 

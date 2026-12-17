@@ -35,15 +35,18 @@ Express sets `X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-orig
 
 ### Static routing and caching
 
-[`nginx.conf`](../nginx.conf) gives different file types different cache policies:
+[`nginx.conf`](../nginx.conf) applies the same cache policy to the following assets with or without a locale prefix. For unprefixed assets, nginx checks the requested path first and then the default locale's directory. An explicit locale selects only that locale's copy. Neither form redirects the browser.
 
-- Hashed JavaScript, CSS, and fonts receive a one-year cache lifetime with `immutable`. Their filenames change when their content changes.
-- Unversioned files under `/<locale>/assets/`, `/<locale>/static-html/`, and `/<locale>/svg/` receive a one-day cache lifetime.
-- Root `/robots.txt` and `/sitemap.txt` are served from the default locale's browser directory with caching disabled.
+| Unprefixed URL | Locale-prefixed URL | Cache policy |
+| --- | --- | --- |
+| `/assets/images/cover.jpg` | `/sv/assets/images/cover.jpg` | One day, also for files under `static-html/` and `svg/` |
+| `/main-HASH.js` | `/sv/main-HASH.js` | One year, immutable |
+| `/styles-HASH.css` | `/sv/styles-HASH.css` | One year, immutable |
+| `/media/font-HASH.woff2` | `/sv/media/font-HASH.woff2` | One year, immutable |
 
-The long-cache location covers `.js` and `.css` files directly under a locale prefix, plus fonts under `media/`. Its `(media/)?` part is optional: both `/sv/chunk-HASH.js` and `/sv/media/font-HASH.woff2` match. The application builder emits browser JavaScript as `.js`, including lazy-loaded chunks. The `.mjs` files belong to the Node server build under `dist/app/server/`, outside the shared browser volume.
+The order of the regex locations matters. Match the unversioned directories before the bundle and font rules so `/assets/theme.css` keeps the one-day policy. Match `/media/` before the generic locale pattern so the relative font URLs in an unprefixed stylesheet resolve under the default locale. The long-cache rules assume versioned filenames for JavaScript, CSS and fonts at the browser root or directly under `media/`. The `.mjs` files belong to the Node server build outside the shared browser volume.
 
-The dedicated static locations return 404 for missing files. For other requests, `try_files $uri /$default_locale$uri @backend` tries the requested path and then the default locale's path before forwarding to Node. This lets unprefixed static URLs use the default locale while application pages reach the SSR handler.
+Missing files in the dedicated static locations return 404 directly from nginx. Root `/robots.txt` and `/sitemap.txt` use the default locale with caching disabled. For other requests, `try_files $uri /$default_locale$uri @backend` checks both paths before forwarding to Node.
 
 ### Precompressed static files
 
@@ -190,6 +193,7 @@ Use the Angular/Vitest unit suite as the primary automated check, with the scrip
 - `npm run test:routes-parser`: verify route parser/generator behavior; run it after changes to `prebuild-generate-routes.js` or generator-facing route syntax in `src/app/app.routes.ts`.
 - `npm run test:image-metadata` checks the image generator against local fixtures, including rotated images and missing or invalid assets.
 - `npm run test:static-collection-menus`: verify that shared non-multilingual TOCs are fetched once, per-locale menu files and sitemap collection URLs are generated, and TOC requests handle retries, large responses, connection reuse and compression; run it after changes to `prebuild-generate-static-collection-menus.js`, `prebuild-generate-sitemap.js`, or shared fetch behavior in `prebuild-common-fns.js`.
+- `npm run test:nginx` checks static routing and cache headers, precompressed bundles, missing files and fallback to Node. It requires a running Docker engine with Compose. The test uses the nginx image from `compose.yml`, temporary files for two locales and a stand-in backend on an isolated loopback port. No application build or running edition is needed.
 - `npm run test:ssr:smoke`: verify selected SSR/CSR responses, SEO/default-language URLs, and missing-static-file behavior against a running SSR app; build and start the app first, or pass `--base-url` to target another running environment.
 - `npm run test:ssr:server` builds SSR and checks that the emitted app selects Express's production environment with `NODE_ENV` unset. It exercises the middleware with a spy in place of Angular to verify static/probe short-circuits, cache policies, dynamic limiting, locale paths, and trusted-proxy behavior. The imported entry starts no listener. Fixture apps use temporary local HTTP servers.
 - `npm run test:ssr:checks`: verify that the smoke runner rejects incorrect render modes and redirects, and sends explicit proxy Host headers, using local fixtures without a running app.

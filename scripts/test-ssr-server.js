@@ -61,13 +61,22 @@ async function main() {
     architect: { build: { options: { localize: ['fr', 'de'] }, configurations: { production: {} } } }
   };
   const browserFolder = path.join(fixture, 'browser');
-  const staticFiles = [
-    'robots.txt', 'sitemap.txt', 'favicon.ico', 'assets/image.png', 'assets/data.json',
-    'svg/book.svg', 'main-EXAMPLE.js', 'styles-EXAMPLE.css', 'static-html/menu.html'
-  ];
+  const maxAgeByFile = {
+    'index.csr.html': 0,
+    'robots.txt': 0,
+    'sitemap.txt': 0,
+    'favicon.ico': 0,
+    'assets/image.png': 86400,
+    'assets/data.json': 86400,
+    'svg/book.svg': 86400,
+    'static-html/menu.html': 86400,
+    'main-EXAMPLE.js': 31536000,
+    'styles-EXAMPLE.css': 31536000,
+    'media/font-EXAMPLE.woff2': 31536000
+  };
   for (const subPath of ['francais', 'deutsch']) {
     const directory = path.join(browserFolder, subPath);
-    for (const file of ['index.csr.html', ...staticFiles]) {
+    for (const file of Object.keys(maxAgeByFile)) {
       write(directory, file, `${subPath}: ${file}`);
     }
   }
@@ -195,18 +204,28 @@ async function main() {
       });
     });
     await withServer({}, async (request, calls) => {
-      await check('static files in both locales and at the unprefixed root bypass Angular', async () => {
+      await check('localized and unprefixed static files keep their cache policies and bypass Angular', async () => {
         for (const [prefix, content] of [['/francais', 'francais'], ['/deutsch', 'deutsch'], ['', 'francais']]) {
-          for (const file of staticFiles) {
-            const response = await request(`${prefix}/${file}`);
-            assert.equal(response.status, 200);
-            assert.equal(response.body, `${content}: ${file}`);
+          for (const [file, maxAge] of Object.entries(maxAgeByFile)) {
+            const route = `${prefix}/${file}`;
+            const response = await request(route);
+            assert.equal(response.status, 200, route);
+            assert.equal(response.body, `${content}: ${file}`, route);
+            assert.equal(response.headers.get('cache-control'), `public, max-age=${maxAge}`, route);
             withoutLimiter(response);
-            const maxAge = ['robots.txt', 'sitemap.txt', 'favicon.ico'].includes(file) ? 0
-              : file.startsWith('assets/') || file.startsWith('static-html/') ? 86400 : 31536000;
-            assert.equal(response.headers.get('cache-control'), `public, max-age=${maxAge}`);
           }
         }
+        assert.equal(calls.length, 0);
+      });
+      await check('an unchanged CSR shell revalidates without rendering or consuming SSR quota', async () => {
+        const route = '/deutsch/index.csr.html';
+        const etag = (await request(route)).headers.get('etag');
+        assert.ok(etag);
+        const response = await request(route, { 'If-None-Match': etag, 'Cache-Control': 'max-age=0' });
+        assert.equal(response.status, 304);
+        assert.equal(response.headers.get('cache-control'), 'public, max-age=0');
+        assert.equal(response.body, '');
+        withoutLimiter(response);
         assert.equal(calls.length, 0);
       });
       await check('missing static files return 404 without Angular or the SSR limiter', async () => {

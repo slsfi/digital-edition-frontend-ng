@@ -116,7 +116,7 @@ After starting the containers, check the edition's locale-prefixed and unprefixe
 
 The web container accepts these environment variables. Set overrides through its Compose `environment` settings and recreate the app container to apply them:
 
-- `SSR_RATE_LIMIT_WINDOW_MS` (default: `60000`): length of the dynamic-render rate-limit window in milliseconds.
+- `SSR_RATE_LIMIT_WINDOW_MS` sets the dynamic-render rate-limit window in milliseconds. Use an integer from `1` through `2147483647`, the [maximum supported by the in-memory store](https://express-rate-limit.mintlify.app/reference/configuration#windowms). At startup, missing or invalid values fall back to `60000` (one minute).
 - `SSR_RATE_LIMIT_LIMIT` (default: `1200`): maximum dynamic-render requests per resolved client IP during one window. Requests above the limit receive HTTP `429` until the window resets.
 - `NG_ALLOWED_HOSTS`: comma-separated additional hostnames accepted by Angular SSR. Loopback hosts and the hostname from `app.siteURLOrigin` are already allowed.
 

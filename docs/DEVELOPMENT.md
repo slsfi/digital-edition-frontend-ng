@@ -569,6 +569,11 @@ Runtime library for TypeScript containing all of the TypeScript helper functions
 Library for compressing files. Used in `Dockerfile` in a post-build step to create compressed (gzip) versions of static files. It’s configured in the `compress` script in `package.json`.
 
 
+### [`image-size`][npm_image-size] (devDependency)
+
+[`prebuild-generate-image-metadata.js`](../prebuild-generate-image-metadata.js) uses `image-size` to read image dimensions and EXIF orientation from local files under `public/assets/images/` at build time.
+
+
 ### [`ng-extract-i18n-merge`][npm_ng-extract-i18n-merge] (devDependency)
 
 Library for extracting and merging i18n xliff translation files for Angular projects. This library extends the default Angular CLI, and is used to sort the keys in the xliff translation files. Used when running the `extract-i18n` script in `package.json` to create the xliff translation files for the app.
@@ -658,5 +663,6 @@ Cross-cutting future work that should stay visible outside local code comments i
 [npm_rxjs]: https://www.npmjs.com/package/rxjs
 [npm_tslib]: https://www.npmjs.com/package/tslib
 [npm_gzipper]: https://www.npmjs.com/package/gzipper
+[npm_image-size]: https://www.npmjs.com/package/image-size
 [npm_ng-extract-i18n-merge]: https://www.npmjs.com/package/ng-extract-i18n-merge
 [npm_vitest]: https://www.npmjs.com/package/vitest

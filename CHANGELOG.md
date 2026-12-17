@@ -43,6 +43,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - Prevent Express's default error handler from exposing stack traces in production SSR builds when `NODE_ENV` is unset or set to a non-production value.
 - Fix nginx 404s for unprefixed font URLs under `/media/` and apply the same cache policies to static assets, bundles and fonts with or without a locale prefix.
 - Return 404 directly from Express for missing JavaScript and CSS files and all missing files under `/assets/` and `/svg/`, avoiding Angular rendering and SSR rate-limit usage.
+- Fix year-long caching of unversioned files in Express. Set `max-age=0` for `index.csr.html` so clients can revalidate the shell after a deployment, and cache files under `/svg/` for one day.
 
 
 

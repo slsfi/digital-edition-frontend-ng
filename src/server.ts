@@ -208,21 +208,20 @@ export function configureSsrMiddleware(app: express.Express, options: SsrMiddlew
 function staticFiles(browserFolder: string): express.Router {
   const router = express.Router();
 
-  // Serve generated static HTML with a one-day cache, without directory indexes or redirects.
-  router.use('/static-html', express.static(join(browserFolder, 'static-html'), {
-    maxAge: '1d', index: false, redirect: false
-  }));
+  // These files can change without a new filename. Match nginx's one-day cache.
+  for (const directory of ['static-html', 'assets', 'svg']) {
+    router.use('/' + directory, express.static(join(browserFolder, directory), {
+      maxAge: '1d', index: false, redirect: false
+    }));
+  }
 
   // Missing static HTML must return here so Angular's wildcard 404 page is not bootstrapped.
   router.use('/static-html', (_req, res) => res.status(404).send('File not found'));
 
-  // Unversioned public files must be revalidated rather than cached for a year.
-  router.get(['/robots.txt', '/sitemap.txt', '/favicon.ico'], express.static(browserFolder, { maxAge: 0 }));
-
-  // Public assets may change without filename hashes, so retain their shorter one-day cache.
-  router.use('/assets', express.static(join(browserFolder, 'assets'), {
-    maxAge: '1d', index: false, redirect: false
-  }));
+  // Revalidate the CSR shell, robots.txt, sitemap.txt and favicon.ico on reuse.
+  // Their URLs stay the same across builds, even when the shell references new bundles.
+  router.get(['/index.csr.html', '/robots.txt', '/sitemap.txt', '/favicon.ico'],
+    express.static(browserFolder, { maxAge: 0 }));
 
   // Other browser output is intended to be hashed and can use long-term caching.
   router.use(express.static(browserFolder, { maxAge: '1y', index: false, redirect: false }));

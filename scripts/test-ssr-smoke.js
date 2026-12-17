@@ -860,6 +860,10 @@ async function runTest(baseUrl, timeoutMs, testCase) {
   if (!response.contentType.toLowerCase().includes('text/html')) {
     errors.push(`Expected Content-Type containing text/html, got ${response.contentType || '(missing)'}`);
   }
+  const contentTypeOptions = response.headers['x-content-type-options'];
+  if (contentTypeOptions?.toLowerCase() !== 'nosniff') {
+    errors.push(`Expected X-Content-Type-Options nosniff, got ${contentTypeOptions || '(missing)'}`);
+  }
 
   errors.push(...getRenderingErrors(response.body, testCase.renderMode));
   if (testCase.renderMode !== 'none' && !/\buser-agent\b/i.test(response.headers.vary || '')) {

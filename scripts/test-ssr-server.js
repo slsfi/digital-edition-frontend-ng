@@ -97,6 +97,7 @@ async function main() {
     /** Returns raw status, headers, and body for a fixture request without following redirects. */
     async function request(route, headers = {}) {
       const response = await fetch(base + route, { headers, redirect: 'manual' });
+      assert.equal(response.headers.get('x-content-type-options'), 'nosniff', `X-Content-Type-Options on ${route} (${response.status})`);
       return { status: response.status, headers: response.headers, body: await response.text() };
     }
     try { await test(request, calls); }

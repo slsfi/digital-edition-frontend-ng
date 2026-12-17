@@ -39,12 +39,16 @@ Express sets `X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-orig
 
 | Unprefixed URL | Locale-prefixed URL | Cache policy |
 | --- | --- | --- |
+| `/index.csr.html` | `/sv/index.csr.html` | Revalidate before reuse (`no-cache`) |
+| `/favicon.ico` | `/sv/favicon.ico` | One day |
 | `/assets/images/cover.jpg` | `/sv/assets/images/cover.jpg` | One day, also for files under `static-html/` and `svg/` |
 | `/main-HASH.js` | `/sv/main-HASH.js` | One year, immutable |
 | `/styles-HASH.css` | `/sv/styles-HASH.css` | One year, immutable |
 | `/media/font-HASH.woff2` | `/sv/media/font-HASH.woff2` | One year, immutable |
 
-The order of the regex locations matters. Match the unversioned directories before the bundle and font rules so `/assets/theme.css` keeps the one-day policy. Match `/media/` before the generic locale pattern so the relative font URLs in an unprefixed stylesheet resolve under the default locale. The long-cache rules assume versioned filenames for JavaScript, CSS and fonts at the browser root or directly under `media/`. The `.mjs` files belong to the Node server build outside the shared browser volume.
+The CSR shell references hashed bundles that can change on each deployment. For direct requests to `index.csr.html`, nginx requires revalidation and can return `304 Not Modified` when the ETag matches. Angular routes that use the shell internally retain their own response headers.
+
+The order of the regex locations matters. Match the unversioned directories before the locale-prefixed shell, bundle and font rules so files such as `/assets/theme.css` keep the one-day policy. Match `/media/` before the generic locale pattern so the relative font URLs in an unprefixed stylesheet resolve under the default locale. The long-cache rules assume versioned filenames for JavaScript, CSS and fonts at the browser root or directly under `media/`. The `.mjs` files belong to the Node server build outside the shared browser volume.
 
 Missing files in the dedicated static locations return 404 directly from nginx. Root `/robots.txt` and `/sitemap.txt` use the default locale with caching disabled. For other requests, `try_files $uri /$default_locale$uri @backend` checks both paths before forwarding to Node.
 

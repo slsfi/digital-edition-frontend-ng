@@ -28,6 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - Enable `gzip_vary on` in nginx so caches distinguish compressed and uncompressed responses. Set `gzip_proxied any` to allow gzip for requests with a `Via` header regardless of cache policy. Remove the redundant `gzip_types text/html` line from `nginx.conf`.
 - Stop adding the unused `X-NginX-Proxy` header to requests that nginx forwards to Express.
 - Simplify caching for `/robots.txt` and `/sitemap.txt` in nginx to a single `Cache-Control: no-store` header and remove the redundant `Expires` header.
+- Require revalidation of `index.csr.html` and cache `favicon.ico` for one day in nginx, with or without a locale prefix.
 - Update `nginx` to 1.30.9.
 - Deps: update `@angular/cli` to 22.3.2 and `@angular/core` to 22.3.3.
 - Deps: update `@ionic/angular` and `@ionic/angular-server` to 9.1.1.

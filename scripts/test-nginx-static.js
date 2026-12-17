@@ -12,7 +12,10 @@ const { setTimeout: delay } = require('node:timers/promises');
 const { gzipSync } = require('node:zlib');
 
 const root = path.resolve(__dirname, '..');
-const assets = ['assets/images/cover.jpg', 'assets/theme.css', 'static-html/menu.htm', 'svg/book.svg'];
+const assets = [
+  'favicon.ico', 'assets/icon/favicon.ico', 'assets/images/cover.jpg', 'assets/theme.css',
+  'assets/index.csr.html', 'static-html/menu.htm', 'svg/book.svg'
+];
 const bundles = ['main-EXAMPLE.js', 'styles-EXAMPLE.css', 'media/font-EXAMPLE.woff2'];
 let fixture, container, base;
 
@@ -26,9 +29,9 @@ function write(file, data) {
   fs.writeFileSync(target, data);
 }
 
-async function request(url, encoding = 'identity') {
+async function request(url, headers = {}) {
   const response = await fetch(base + url, {
-    headers: { 'Accept-Encoding': encoding }, redirect: 'manual', signal: AbortSignal.timeout(5000)
+    headers: { 'Accept-Encoding': 'identity', ...headers }, redirect: 'manual', signal: AbortSignal.timeout(5000)
   });
   return { status: response.status, headers: response.headers, body: await response.text() };
 }
@@ -47,7 +50,7 @@ server {
 }
 `);
   for (const locale of ['fr-ca', 'de']) {
-    for (const file of [...assets, ...bundles, 'robots.txt', 'sitemap.txt', 'favicon.ico']) {
+    for (const file of [...assets, ...bundles, 'robots.txt', 'sitemap.txt', 'index.csr.html']) {
       write(`${locale}/${file}`, `${locale} ${file}`);
     }
   }
@@ -55,9 +58,12 @@ server {
   write('assets/root.png', 'root copy');
   write('fr-ca/assets/root.png', 'localized copy');
   write('fr-ca/assets/default-only.png', 'default locale only');
+  write('fr-ca/other.txt', 'other file');
   // An explicitly localized miss must never be retried under a second prefix.
   write('fr-ca/de/assets/default-only.png', 'nested asset');
   write('fr-ca/de/media/missing.woff2', 'nested font');
+  write('fr-ca/other/index.csr.html', 'nested shell');
+  write('fr-ca/other/favicon.ico', 'nested favicon');
 
   const args = ['run', '--rm', '--add-host', 'web:127.0.0.1',
     '--mount', `type=bind,src=${path.join(fixture, 'nginx.conf')},dst=/etc/nginx/conf.d/default.conf,readonly`,
@@ -115,12 +121,31 @@ test('an existing root file takes precedence for an unprefixed request', async (
   assert.equal((await request('/fr-ca/assets/root.png')).body, 'localized copy');
 });
 
+test('direct CSR shell requests revalidate with and without a locale prefix', async () => {
+  for (const prefix of ['', 'fr-ca/', 'de/']) {
+    const url = `/${prefix}index.csr.html?v=1`;
+    const { status, headers, body } = await request(url);
+    assert.equal(status, 200, url);
+    assert.equal(body, `${prefix === 'de/' ? 'de' : 'fr-ca'} index.csr.html`, url);
+    assert.equal(headers.get('cache-control'), 'no-cache', url);
+    assert.equal(headers.get('expires'), null, url);
+    assert.equal(headers.get('x-content-type-options'), 'nosniff', url);
+    assert.equal(headers.get('referrer-policy'), 'strict-origin-when-cross-origin', url);
+    const etag = headers.get('etag');
+    assert.ok(etag, url);
+    const unchanged = await request(url, { 'If-None-Match': etag });
+    assert.equal(unchanged.status, 304, url);
+    assert.equal(unchanged.headers.get('cache-control'), 'no-cache', url);
+    assert.equal(unchanged.body, '', url);
+  }
+});
+
 test('precompressed bundles retain content negotiation at both URLs', async () => {
   for (const url of ['/main-EXAMPLE.js', '/fr-ca/main-EXAMPLE.js']) {
     const plain = await request(url);
     assert.equal(plain.headers.get('content-encoding'), null, url);
     assert.match(plain.headers.get('vary'), /Accept-Encoding/i, url);
-    const { headers, body } = await request(url, 'gzip');
+    const { headers, body } = await request(url, { 'Accept-Encoding': 'gzip' });
     assert.equal(body, plain.body, url);
     assert.equal(headers.get('content-encoding'), 'gzip', url);
     assert.match(headers.get('vary'), /Accept-Encoding/i, url);
@@ -130,7 +155,8 @@ test('precompressed bundles retain content negotiation at both URLs', async () =
 
 test('missing static files return 404 locally without crossing locales', async () => {
   for (const url of ['/assets/missing.jpg', '/static-html/missing.htm', '/svg/missing.svg',
-    '/missing.js', '/media/missing.woff2', '/de/assets/default-only.png', '/de/media/missing.woff2']) {
+    '/missing.js', '/media/missing.woff2', '/de/assets/default-only.png', '/de/media/missing.woff2',
+    '/other/index.csr.html', '/other/favicon.ico']) {
     const { status, headers } = await request(url);
     assert.equal(status, 404, url);
     assert.equal(headers.get('cache-control'), null, url);
@@ -148,8 +174,12 @@ for (const file of ['robots.txt', 'sitemap.txt']) {
 }
 
 test('other files and dynamic routes keep their existing handling', async () => {
-  assert.equal((await request('/favicon.ico')).body, 'fr-ca favicon.ico');
-  for (const url of ['/', '/de/about', '/collection/1/text?view=1', '/ebook/book.pdf']) {
-    assert.equal((await request(url)).body, 'backend ' + url);
+  const other = await request('/other.txt');
+  assert.equal(other.body, 'other file');
+  assert.equal(other.headers.get('cache-control'), null);
+  for (const url of ['/', '/de/', '/de/about', '/collection/1/text?view=1', '/ebook/book.pdf']) {
+    const { body, headers } = await request(url);
+    assert.equal(body, 'backend ' + url);
+    assert.equal(headers.get('cache-control'), null, url);
   }
 });

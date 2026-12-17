@@ -58,6 +58,7 @@ const DEFAULT_TIMEOUT_MS = 30000;
  *
  * Check types:
  * - includes: strict substring match.
+ * - html: substring match ignoring HTML formatting whitespace (unavailable in JSON).
  * - regex: code-owned RegExp literal (useful for attribute-order tolerance; unavailable in JSON).
  *
  * Optional test-case fields:
@@ -201,6 +202,52 @@ const TEST_CASES = [
         description: 'Contains collection text snippet',
         type: 'regex',
         value: /<span class="tei(?: tei)? tooltip ttAbbreviations">Mina Herrar<\/span>/,
+      },
+    ],
+  },
+  {
+    name: 'HTML parser hides inline illustration and preserves caption',
+    route: '/sv/collection/214/text/20240/ch2',
+    authProtected: true,
+    checks: [
+      {
+        description: 'Contains the hidden gallery image with its caption, person reference and editorial tooltip',
+        type: 'html',
+        value: `<span class="tei figure">
+          <img src="https://topelius-api.sls.fi/digitaledition/topelius/gallery/get/44/Finland_19de_seklet_013_bild.jpg" class="tei est_figure_graphic hide-illustration" alt="bild">
+          <span class="tei figureP iconBefore" data-id="data_Finland_19de_seklet_013_bild" title-data="[Vinjett till kap. I Landet av Axel Gallén.]" tabindex="0">
+            <span class="tei corr_red choice tooltiptrigger ttChanges">
+              [Vinjett till kap. I Landet av <span class="tei person tooltiptrigger ttPerson" data-id="pe10059">Axel Gallén</span>.]
+            </span>
+            <span class="tei tooltip ttChanges">tillagt av utgivaren</span>
+          </span>
+        </span>`,
+      },
+    ],
+  },
+  {
+    name: 'HTML parser keeps inline illustration visible',
+    route: '/sv/collection/206/text/20213/ch3',
+    authProtected: true,
+    checks: [
+      {
+        description: 'Contains the mapped gallery image without the hide-illustration class',
+        type: 'html',
+        value: '<img src="https://topelius-api.sls.fi/digitaledition/topelius/gallery/get/19/11_1_006.jpg" class="tei est_figure_graphic" alt="bild">',
+      },
+    ],
+  },
+  {
+    name: 'HTML parser rewrites doodle image path',
+    route: '/sv/collection/218/text/20231/ch3',
+    authProtected: true,
+    checks: [
+      {
+        description: 'Contains the local illustration symbol inside the normalisation tooltip trigger',
+        type: 'html',
+        value: `<span class="tei reg tooltiptrigger ttNormalisations">
+          <img class="tei it_image hand doodle unknown" src="assets/images/symbol_illustration.svg" alt="illustration" data-id="24_007" tabindex="0">
+        </span>`,
       },
     ],
   },
@@ -775,11 +822,17 @@ function resolveCheckValue(value, baseUrl) {
   return value.replace(DEFAULT_BASE_URL, baseUrl.replace(/\/+$/, ''));
 }
 
+function normalizeHtmlWhitespace(html) {
+  return html.replace(/\s+/g, ' ').replace(/> /g, '>').replace(/ </g, '<').trim();
+}
+
 function runCheck(body, check, baseUrl) {
   const value = resolveCheckValue(check.value, baseUrl);
 
-  if (check.type === 'includes') {
-    const matched = body.includes(value);
+  if (check.type === 'includes' || check.type === 'html') {
+    const matched = check.type === 'html'
+      ? normalizeHtmlWhitespace(body).includes(normalizeHtmlWhitespace(value))
+      : body.includes(value);
     return {
       passed: matched,
       reason: matched

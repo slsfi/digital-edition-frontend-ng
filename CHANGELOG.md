@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 - Custom CSS variable `--article-toc-level-2-font-weight` for setting the font weight of level 2 items in article table of contents. Defaults to bold.
 - A commented example in `nginx.conf` and [instructions for forwarding the client IP](docs/PROJECT-CUSTOMIZATION.md#client-ip-forwarding) from a trusted upstream proxy. The default proxy settings are unchanged.
+- Three SSR smoke tests for `HtmlParserService` covering inline illustration visibility, caption and tooltip markup, and image paths for gallery illustrations and doodles in reading texts.
 
 ### Changed
 

@@ -445,14 +445,21 @@ const TEST_CASES = [
       { description: 'og:url uses the requested locale', type: 'includes', value: '<meta property="og:url" content="http://localhost:4201/fi/about/03-01-01">' },
     ],
   },
-  {
-    name: 'Missing image bypasses Angular and the SSR limiter',
-    route: '/sv/__ssr-smoke-missing__.png',
+  ...[
+    '/sv/__ssr-smoke-missing__.png',
+    '/__ssr-smoke-missing__.js?v=1',
+    '/fi/__ssr-smoke-missing__.css',
+    '/sv/assets/__ssr-smoke-missing__.json',
+    '/svg/__ssr-smoke-missing__',
+    '/sv/static-html/__ssr-smoke-missing__.html',
+  ].map(route => ({
+    name: `Missing file ${route} bypasses Angular and the SSR limiter`,
+    route,
     expectedStatus: 404,
     renderMode: 'none',
     absentHeaders: ['ratelimit-limit'],
     checks: [],
-  },
+  })),
   ...['sv', 'fi', ''].map(locale => ({
     name: `Legacy ebook permanent redirect ${locale || 'default locale'}`,
     route: `${locale ? '/' + locale : ''}/ebook/marriage-conditions-1.pdf`,
@@ -467,14 +474,6 @@ const TEST_CASES = [
     expectedStatus: 301,
     expectedLocation: '/fi/ebook/epub/Bok%20%C3%A5.andra',
     renderMode: 'none',
-    checks: [],
-  },
-  {
-    name: 'Missing static HTML bypasses Angular and the SSR limiter',
-    route: '/sv/static-html/__ssr-smoke-missing__.html',
-    expectedStatus: 404,
-    renderMode: 'none',
-    absentHeaders: ['ratelimit-limit'],
     checks: [],
   },
   ...['login', 'register', 'account', 'forgot-password'].map(route => ({

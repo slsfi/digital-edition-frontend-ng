@@ -61,10 +61,15 @@ async function main() {
     architect: { build: { options: { localize: ['fr', 'de'] }, configurations: { production: {} } } }
   };
   const browserFolder = path.join(fixture, 'browser');
+  const staticFiles = [
+    'robots.txt', 'sitemap.txt', 'favicon.ico', 'assets/image.png', 'assets/data.json',
+    'svg/book.svg', 'main-EXAMPLE.js', 'styles-EXAMPLE.css', 'static-html/menu.html'
+  ];
   for (const subPath of ['francais', 'deutsch']) {
     const directory = path.join(browserFolder, subPath);
-    for (const file of ['index.csr.html', 'robots.txt', 'sitemap.txt', 'favicon.ico', 'assets/image.png',
-      'main-EXAMPLE.js', 'static-html/menu.html']) write(directory, file, `${subPath}: ${file}`);
+    for (const file of ['index.csr.html', ...staticFiles]) {
+      write(directory, file, `${subPath}: ${file}`);
+    }
   }
   const locales = getServerLocales(project, browserFolder);
   const defaultLocale = getDefaultServerLocale(locales, 'fr');
@@ -192,7 +197,7 @@ async function main() {
     await withServer({}, async (request, calls) => {
       await check('static files in both locales and at the unprefixed root bypass Angular', async () => {
         for (const [prefix, content] of [['/francais', 'francais'], ['/deutsch', 'deutsch'], ['', 'francais']]) {
-          for (const file of ['robots.txt', 'sitemap.txt', 'favicon.ico', 'assets/image.png', 'main-EXAMPLE.js', 'static-html/menu.html']) {
+          for (const file of staticFiles) {
             const response = await request(`${prefix}/${file}`);
             assert.equal(response.status, 200);
             assert.equal(response.body, `${content}: ${file}`);
@@ -204,11 +209,17 @@ async function main() {
         }
         assert.equal(calls.length, 0);
       });
-      await check('missing static files and static-html return fast 404s without Angular', async () => {
+      await check('missing static files return 404 without Angular or the SSR limiter', async () => {
+        const missing = [
+          'missing.png?query=1', 'missing.woff2', 'chunk-MISSING.js?v=1', 'styles-MISSING.css',
+          'assets/nested/missing.json', 'assets/missing', 'svg/missing.xml', 'svg/nested/missing',
+          'static-html/missing.html', 'static-html/'
+        ];
         for (const prefix of ['/francais', '/deutsch', '']) {
-          for (const file of ['missing.png?query=1', 'missing.woff2', 'static-html/missing.html', 'static-html/']) {
-            const response = await request(`${prefix}/${file}`);
-            assert.equal(response.status, 404);
+          for (const file of missing) {
+            const route = `${prefix}/${file}`;
+            const response = await request(route);
+            assert.equal(response.status, 404, route);
             withoutLimiter(response);
           }
         }
@@ -246,6 +257,12 @@ async function main() {
       await check('ebook PDF routes still reach the dynamic handler', async () => {
         assert.equal((await request('/deutsch/ebook/book.pdf')).status, 200);
         assert.equal(calls.length, 1);
+      });
+      await check('static directory names and bundle extensions in dynamic URLs do not block rendering', async () => {
+        for (const route of ['/assets-page', '/deutsch/svg-gallery', '/about?file=main.js', '/francais/about/data.json']) {
+          assert.equal((await request(route)).status, 200, route);
+          assert.equal(calls.at(-1).url, route);
+        }
       });
       const forwarding = {
         'x-forwarded-host': 'edition.example', 'x-forwarded-proto': 'https',

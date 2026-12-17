@@ -68,7 +68,7 @@ Keep a fork's settings and styles in `src/project/`, and its static files in `pu
 | --- | --- |
 | [`angular.json`](../angular.json) | Configure the edition's build locales. |
 | [`compose.yml`](../compose.yml) | Select the fork's published image/tag and an available host port for nginx on the deployment server. |
-| [`nginx.conf`](../nginx.conf) | Set the default locale, optional compression of SSR HTML, and proxy buffers for the edition's response sizes. |
+| [`nginx.conf`](../nginx.conf) | Configure the default locale, client IP forwarding, optional compression of SSR HTML, and proxy buffers for the edition's response sizes. |
 | [`package.json`](../package.json) | Set the edition's package name, version, description, homepage, and development start scripts for its locales. Keep lockfile metadata synchronized. |
 | [`README.md`](../README.md) | Describe the forked edition project, its website, maintainers, and project-specific setup. Replace the base-app introduction and examples. |
 | `public/assets/{images,files,ebooks,fonts}/` | Add or replace public edition assets. Keep URLs such as `assets/images/...` in configuration and templates. |
@@ -248,10 +248,20 @@ In [`compose.yml`](../compose.yml), set `services.web.image` to the fork's publi
 
 ### SSR and proxy settings
 
-Review these options in [`src/project/config.ts`](../src/project/config.ts) against the edition's deployed proxy chain:
+Review the settings in [`src/project/config.ts`](../src/project/config.ts) against the edition's deployed proxy chain.
 
-- `app.ssr.trustProxyHops` (default: `2`): maximum number of trusted proxy hops when resolving the client IP for SSR rate limiting. Use `2` for `HAProxy -> nginx -> Node`, `1` for `nginx -> Node`, and `0` when clients connect directly to Node. Adjust the value if the proxy chain is longer.
-- `app.ssr.trustedProxyAddresses` (default: `["loopback", "linklocal", "uniquelocal"]`): trusted proxy IPs/subnets, using Express's named ranges, individual addresses, or CIDRs. Set this to the actual trusted proxy addresses; include public proxy IPs explicitly when needed. Both the hop limit and address list apply to the forwarded client-IP chain. An empty address list or zero hops disables proxy trust.
+`app.ssr.trustProxyHops` (default `2`) limits how many proxy hops Express trusts when resolving the client IP for SSR rate limiting. Express starts with the direct connection to Node and works right to left through `X-Forwarded-For`.
+
+| Deployment | `X-Forwarded-For` received by Express | `trustProxyHops` |
+| --- | --- | --- |
+| HAProxy → nginx → Node with the default nginx configuration | `client, HAProxy` | `2` |
+| HAProxy → nginx → Node with [nginx resolving the client IP](#client-ip-forwarding) in v4.x | `client, client` | `2` |
+| nginx → Node without an upstream proxy | `client` | `1` |
+| Clients connect directly to Node | Ignore forwarded headers | `0` |
+
+`app.ssr.trustedProxyAddresses` defaults to `["loopback", "linklocal", "uniquelocal"]`. Restrict it to the proxies Express needs to trust using [Express's named ranges](https://expressjs.com/en/guide/behind-proxies/), individual addresses, or CIDRs. Both the hop limit and address list apply. An empty address list or zero hops disables proxy trust.
+
+For local testing, you can use the production image with Compose or run it directly with the published port bound to loopback (`-p 127.0.0.1:4201:4201`). The hop limit is a maximum. When Node receives no `X-Forwarded-For` header, Express uses the socket peer's address.
 
 The immediate proxy connecting to Node must be trusted for Node to accept `X-Forwarded-Host` and `X-Forwarded-Proto`. Trusted upstream proxies must overwrite client-supplied origin headers before forwarding requests. Check that rendered canonical and Open Graph URLs use the edition's public `app.siteURLOrigin`, including its intended HTTPS scheme.
 
@@ -260,6 +270,14 @@ Runtime rate-limit overrides and additional SSR hostnames are documented under [
 ### nginx configuration
 
 [`nginx.conf`](../nginx.conf) controls static-file serving and the proxy to the Node SSR server. Compose mounts it into the nginx container. Review the following settings for the edition, and validate changes with `docker compose exec nginx nginx -t` before reloading or restarting nginx. See [nginx in production](DEVELOPMENT.md#nginx-in-production) for the architecture and [deployment](DEPLOYMENT.md#deployment) for rollout procedures.
+
+#### Client IP forwarding
+
+To use the client IP in nginx access logs, first confirm that the trusted upstream proxy always writes the actual client IP as the last address in `X-Forwarded-For`. Without an upstream proxy, leave both directives commented out.
+
+For **v4.x** deployments behind HAProxy, uncomment `set_real_ip_from` and `real_ip_header` at the top of [`nginx.conf`](../nginx.conf) and replace `192.0.2.1` with HAProxy's source IP as seen by nginx. Keep the existing `X-Forwarded-For` directive in `@backend` and the default `trustProxyHops` of `2`. No app image rebuild is needed.
+
+For requests from the configured proxy, the [nginx real IP module](https://nginx.org/en/docs/http/ngx_http_realip_module.html) sets `$remote_addr` to the client IP. [`$proxy_add_x_forwarded_for`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#var_proxy_add_x_forwarded_for) then appends that address to the header. Seeing the client IP twice is expected in v4.x. Express still resolves the same client IP for rate limiting.
 
 #### Default locale
 

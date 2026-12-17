@@ -2,6 +2,17 @@
 
 This document tracks cross-cutting TODOs that should stay visible outside local code comments.
 
+## Client IP forwarding in v5.0.0
+
+**Planned breaking change.** Have nginx resolve the client IP and forward a single address to Express. Forks behind a trusted upstream proxy can prepare in v4.x by [enabling the two real IP directives](PROJECT-CUSTOMIZATION.md#client-ip-forwarding). Verify that nginx logs the client IP before switching defaults. Otherwise all visitors behind the proxy could share its SSR rate limit.
+
+- In [`nginx.conf`](../nginx.conf), change `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;` to `proxy_set_header X-Forwarded-For $remote_addr;`. Keep `set_real_ip_from` and `real_ip_header` commented out by default.
+- Change the `app.ssr.trustProxyHops` default in [`src/project/config.ts`](../src/project/config.ts) and its fallback in [`src/server.ts`](../src/server.ts) from `2` to `1`. Express then needs to trust only nginx. Keep both the hop limit and `trustedProxyAddresses` configurable for other deployments.
+- Document the rollout order in the [fork migration notes](breaking-changes/README.md). Enable and verify real IP resolution first, then update nginx forwarding before or alongside the app image. If nginx still sends `client, HAProxy` when Express switches to one trusted hop, Express will identify HAProxy as the client.
+- Test the HAProxy chain, local Compose and direct Node connections. Verify that two different public IPv4 addresses have independent SSR rate limits and that client-supplied forwarding headers cannot override the resolved IP. Update the configuration reference, customization guide and changelog.
+
+Review the Express limit of 1,200 dynamic requests per minute separately once production traffic confirms that the limiter distinguishes client IPs. Try a lower limit with [`SSR_RATE_LIMIT_LIMIT`](DEPLOYMENT.md#runtime-environment-settings) and check whether legitimate users on shared networks receive HTTP 429 responses.
+
 ## nginx rate limiting for SSR backend
 
 - nginx rate limiting is currently not enabled; app-level limiting is handled in `src/server.ts` (`express-rate-limit`).

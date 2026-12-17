@@ -6,7 +6,7 @@ import {
   writeResponseToNodeResponse
 } from '@angular/ssr/node';
 import express from 'express';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 

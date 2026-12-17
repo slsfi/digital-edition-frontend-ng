@@ -13,6 +13,23 @@ This document tracks cross-cutting TODOs that should stay visible outside local 
 
 Review the Express limit of 1,200 dynamic requests per minute separately once production traffic confirms that the limiter distinguishes client IPs. Try a lower limit with [`SSR_RATE_LIMIT_LIMIT`](DEPLOYMENT.md#runtime-environment-settings) and check whether legitimate users on shared networks receive HTTP 429 responses.
 
+## X-Forwarded-Proto handling in v5.0.0
+
+**Planned breaking change.** Update [`nginx.conf`](../nginx.conf) alongside the client IP change. The current map passes through any non-empty `X-Forwarded-Proto` value, regardless of who connected to nginx.
+
+- Use nginx's `$scheme` by default. Accept a single `http` or `https` value only from a configured, trusted upstream proxy. Fall back to `$scheme` for missing, invalid or multi-value headers.
+- Check the connecting proxy's address using [`$realip_remote_addr`](https://nginx.org/en/docs/http/ngx_http_realip_module.html#var_realip_remote_addr). After real IP resolution, `$remote_addr` can identify the visitor. Retain Express's immediate-peer check in [`src/server.ts`](../src/server.ts).
+- Document how forks enable protocol forwarding and verify that their TLS-terminating proxy overwrites client-supplied values.
+- Test HTTPS through HAProxy, local HTTP through Compose and direct Node requests. Verify that untrusted clients cannot override the protocol. Check the protocol received by Express as well as canonical and Open Graph URLs, since `app.siteURLOrigin` can mask forwarding errors.
+
+## HTTP method restrictions in v5.0.0
+
+**Planned breaking change.** Allow `GET` and `HEAD` for frontend pages and static files in both [`nginx.conf`](../nginx.conf) and [`src/server.ts`](../src/server.ts). The base app sends authentication and search `POST` requests to the configured backend APIs.
+
+- Before rollout, check whether health checks or other integrations need `OPTIONS`. [HAProxy's `option httpchk`](https://www.haproxy.com/documentation/haproxy-configuration-tutorials/reliability/health-checks/) defaults to `OPTIONS /` when no method or path is specified. Adjust the probe or explicitly support `OPTIONS` where required.
+- Reject unsupported methods with [`405 Method Not Allowed`](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.6) and an `Allow` header listing the methods supported by the requested resource. In Express, do this before static routing, SSR rate limiting and Angular rendering.
+- Cover static and dynamic routes through nginx and directly against Express. Verify that rejected requests consume no SSR quota. Document exceptions for forks that proxy API routes through the same nginx server in the [fork migration notes](breaking-changes/README.md).
+
 ## nginx rate limiting for SSR backend
 
 - nginx rate limiting is currently not enabled; app-level limiting is handled in `src/server.ts` (`express-rate-limit`).

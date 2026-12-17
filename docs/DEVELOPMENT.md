@@ -49,7 +49,13 @@ The dedicated static locations return 404 for missing files. For other requests,
 
 The `compress` script in [`package.json`](../package.json) processes browser output throughout `dist/app/browser/`, creating `.gz` siblings for its included HTML/text, CSS/JavaScript, SVG/icon, and TTF/OTF files of at least 1,300 bytes. It removes compressed copies larger than their originals. WOFF/WOFF2 are already compressed and excluded from the script. Docker runs it after building.
 
-With `gzip_static on`, nginx can answer a request for `/sv/chunk-HASH.js` using `/sv/chunk-HASH.js.gz` when the client accepts gzip and the configured gzip conditions allow it. The URL retains its `.js` extension, so the existing static location and cache policy apply. The location regex does not need to include `.gz`. Dynamic SSR HTML is generated per request and uses on-the-fly compression when enabled. See [nginx's precompressed-file documentation](https://nginx.org/en/docs/http/ngx_http_gzip_static_module.html).
+With [`gzip_static on`](https://nginx.org/en/docs/http/ngx_http_gzip_static_module.html), nginx can answer a request for `/sv/chunk-HASH.js` using `/sv/chunk-HASH.js.gz` when the client accepts gzip and the configured gzip conditions allow it. The URL retains its `.js` extension, so the existing static location and cache policy apply. The location regex does not need to include `.gz`.
+
+[`gzip_proxied any`](https://nginx.org/en/docs/http/ngx_http_gzip_module.html#gzip_proxied) applies the same gzip rules to requests with and without a `Via` header. [`gzip_vary on`](https://nginx.org/en/docs/http/ngx_http_gzip_module.html#gzip_vary) adds `Vary: Accept-Encoding` so caches can distinguish the compressed and uncompressed versions of the same URL.
+
+To verify this, request a bundle that has a `.gz` sibling through nginx with `Accept-Encoding: gzip` and again with `Accept-Encoding: identity`. Repeat both requests with `Via: 1.1 proxy.example`. All four responses should include `Accept-Encoding` in `Vary`. Only the requests accepting gzip should receive `Content-Encoding: gzip`.
+
+With [on-the-fly compression](PROJECT-CUSTOMIZATION.md#compression) enabled, repeat the checks against a large HTML response from an upstream server that sends `Cache-Control: public, max-age=60`. This covers the case where the previous `gzip_proxied` rules skipped compression for cacheable HTML requested through a proxy. Verify that `Vary` also retains Express's `User-Agent` value.
 
 ### SSR request handling
 

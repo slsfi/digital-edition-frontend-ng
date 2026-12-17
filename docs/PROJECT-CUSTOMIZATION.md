@@ -291,19 +291,20 @@ nginx uses this value to find unprefixed static files and root `/robots.txt` and
 
 #### Compression
 
-The base configuration enables `gzip_static on` to serve precompressed `.gz` files created by `npm run compress`; Docker runs that command after building. This does not compress dynamic SSR responses. See [nginx's precompressed-file documentation](https://nginx.org/en/docs/http/ngx_http_gzip_static_module.html).
+The base configuration enables [`gzip_static on`](https://nginx.org/en/docs/http/ngx_http_gzip_static_module.html) to serve precompressed `.gz` files that Docker creates with `npm run compress` after building. It also enables `gzip_vary on` so caches distinguish compressed and uncompressed responses. If your fork already sets `gzip_vary` in the same `server` block, keep only one copy when merging.
 
-To compress rendered HTML as nginx sends it, enable `gzip` and start with compression level `1` in the `server` block. Add `gzip_vary on` so caches distinguish responses by accepted encoding:
+With [`gzip_proxied any`](https://nginx.org/en/docs/http/ngx_http_gzip_module.html#gzip_proxied), nginx can serve gzip responses even when an upstream proxy sends a `Via` header. The client must still accept gzip.
+
+On-the-fly compression of server-rendered HTML is disabled by default. To enable it, uncomment these two lines in the `server` block of [`nginx.conf`](../nginx.conf).
 
 ```nginx
 gzip on;
 gzip_comp_level 1;
-gzip_vary on;
 ```
 
-This reduces transferred HTML at the cost of compression work in nginx. HTML is included automatically; `gzip_types` is used to add other response types. The existing `gzip_proxied` setting limits compression when an upstream proxy sends a `Via` request header; review its conditions for the deployment, or use `gzip_proxied any` to allow all such requests. See the [nginx gzip directives](https://nginx.org/en/docs/http/ngx_http_gzip_module.html).
+nginx includes `text/html` automatically. Use [`gzip_types`](https://nginx.org/en/docs/http/ngx_http_gzip_module.html#gzip_types) only for additional response types.
 
-Check that a large SSR page returns `Content-Encoding: gzip` through the production proxy chain when the client accepts gzip.
+Check that a large SSR page returns `Content-Encoding: gzip` through the production proxy chain when the client accepts gzip. Verify that `Vary` includes both `Accept-Encoding` and `User-Agent`.
 
 #### Proxy buffers for large SSR responses
 

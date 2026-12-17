@@ -45,6 +45,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - Fix nginx 404s for unprefixed font URLs under `/media/` and apply the same cache policies to static assets, bundles and fonts with or without a locale prefix.
 - Return 404 directly from Express for missing JavaScript and CSS files and all missing files under `/assets/` and `/svg/`, avoiding Angular rendering and SSR rate-limit usage.
 - Limit Express's one-year cache to JavaScript, CSS and font files at the browser root or directly under `media/`. Cache files under `/svg/` for one day and use Express's default revalidation policy for other files without a specific cache rule.
+- Return HTTP 400 instead of 500 when Angular rejects a malformed path, host or protocol while converting an incoming SSR request.
 
 
 

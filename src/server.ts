@@ -76,10 +76,18 @@ app.use(async (req, res, next) => {
   // Mobile and desktop SSR output differs. Retain this header for Express fall-through/errors
   // as well as on Angular's response below, whose headers can replace Express's headers.
   res.vary('User-Agent');
+  // Angular rejects malformed request paths, hosts and protocols during conversion.
+  // Keep this separate so rendering failures still reach Express's error handler.
+  let request: Request;
   try {
-    // Adapt the sanitized Node request to Angular's Web Request API. Internally
-    // prefix unlocalized URLs with the default locale while preserving the browser URL.
-    const request = createWebRequestFromNodeRequest(req, proxyHeaders);
+    request = createWebRequestFromNodeRequest(req, proxyHeaders);
+  } catch {
+    res.sendStatus(400);
+    return;
+  }
+
+  try {
+    // Internally prefix unlocalized URLs with the default locale while preserving the browser URL.
     const url = localizedRuntime ? localizeRequestUrl(new URL(request.url), locales, defaultLocale) : new URL(request.url);
 
     // Keep Angular's document location and SEO URLs on the public origin, including

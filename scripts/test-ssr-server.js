@@ -11,14 +11,15 @@
  *
  * Coverage:
  *   - Express production error handling when NODE_ENV is unset.
+ *   - Malformed requests rejected by the built SSR handler.
  *   - Configured locale paths, default-language fallbacks, and deployment prefixes.
  *   - Static files/probes bypassing Angular and the SSR rate limiter.
  *   - Static caching, missing-file responses, and dynamic ebook fall-through.
  *   - Dynamic response limiting and trusted-proxy headers/client IP handling.
  *
  * Requires installed dependencies and dist/app/server/server.mjs. Imports the built
- * middleware without starting the production listener, and uses a render spy in
- * place of Angular. Tests create temporary files and local HTTP servers on available
+ * app without starting the production listener. Middleware checks use a render spy
+ * in place of Angular. Tests create temporary files and local HTTP servers on available
  * ports, then clean them up; no separately running app or backend is needed.
  *
  * Exit codes:
@@ -27,17 +28,21 @@
  */
 
 const assert = require('node:assert/strict');
+const { once } = require('node:events');
 const express = require('express');
 const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
+const { text } = require('node:stream/consumers');
 const { pathToFileURL } = require('node:url');
 
 /** Runs built-server middleware and locale checks with test-owned files and local HTTP servers. */
 async function main() {
   // Exercise the standalone production build without relying on Docker's NODE_ENV.
   delete process.env.NODE_ENV;
+  // Keep a local limit override from throttling the malformed-request cases.
+  delete process.env.SSR_RATE_LIMIT_LIMIT;
   const { app: productionApp, configureSsrMiddleware } =
     await import(pathToFileURL(path.resolve(__dirname, '../dist/app/server/server.mjs')));
   const { getServerLocales, getDefaultServerLocale, localizeRequestUrl } =
@@ -135,6 +140,32 @@ async function main() {
     await check('production builds use Express production error handling without NODE_ENV', () => {
       assert.equal(productionApp.get('env'), 'production');
       assert.equal(process.env.NODE_ENV, undefined);
+    });
+    await check('malformed SSR requests receive a generic 400 from the built app', async () => {
+      // Use Node HTTP to preserve the raw path and Host header that fetch would normalize.
+      const cases = [
+        { path: '/about/./section' },
+        { path: '/about', headers: { Host: 'localhost:99999' } }
+      ];
+      // Forks can disable proxy trust or exclude loopback from trusted peers.
+      if (productionApp.get('trust proxy fn')('127.0.0.1', 0)) {
+        cases.push({ path: '/about', headers: { 'X-Forwarded-Proto': 'https:' } });
+      }
+      const server = productionApp.listen(0, '127.0.0.1');
+      try {
+        await once(server, 'listening');
+        for (const testCase of cases) {
+          const request = http.get({ host: '127.0.0.1', port: server.address().port, ...testCase });
+          const [response] = await once(request, 'response');
+          assert.equal(response.statusCode, 400, JSON.stringify(testCase));
+          assert.match(response.headers['content-type'], /^text\/plain\b/);
+          assert.equal(await text(response), 'Bad Request');
+          assert.equal(response.headers['x-content-type-options'], 'nosniff');
+          assert.equal(response.headers['referrer-policy'], 'strict-origin-when-cross-origin');
+        }
+      } finally {
+        await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+      }
     });
     await check('locale directories and URL paths follow fork configuration', () => {
       assert.deepEqual(locales.map(locale => [locale.code, locale.path]), [['fr', 'francais'], ['de', 'deutsch']]);

@@ -10,6 +10,7 @@
  *     Runs against an existing build; run npm run build:ssr after server changes.
  *
  * Coverage:
+ *   - Express production error handling when NODE_ENV is unset.
  *   - Configured locale paths, default-language fallbacks, and deployment prefixes.
  *   - Static files/probes bypassing Angular and the SSR rate limiter.
  *   - Static caching, missing-file responses, and dynamic ebook fall-through.
@@ -35,7 +36,10 @@ const { pathToFileURL } = require('node:url');
 
 /** Runs built-server middleware and locale checks with test-owned files and local HTTP servers. */
 async function main() {
-  const { configureSsrMiddleware } = await import(pathToFileURL(path.resolve(__dirname, '../dist/app/server/server.mjs')));
+  // Exercise the standalone production build without relying on Docker's NODE_ENV.
+  delete process.env.NODE_ENV;
+  const { app: productionApp, configureSsrMiddleware } =
+    await import(pathToFileURL(path.resolve(__dirname, '../dist/app/server/server.mjs')));
   const { getServerLocales, getDefaultServerLocale, localizeRequestUrl } =
     await import(pathToFileURL(path.resolve(__dirname, '../src/ssr/server-locales.ts')));
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'ssr-server-'));
@@ -111,6 +115,10 @@ async function main() {
     }
   }
   try {
+    await check('production builds use Express production error handling without NODE_ENV', () => {
+      assert.equal(productionApp.get('env'), 'production');
+      assert.equal(process.env.NODE_ENV, undefined);
+    });
     await check('locale directories and URL paths follow fork configuration', () => {
       assert.deepEqual(locales.map(locale => [locale.code, locale.path]), [['fr', 'francais'], ['de', 'deutsch']]);
       assert.equal(defaultLocale.code, 'fr');

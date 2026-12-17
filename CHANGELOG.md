@@ -28,6 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 ### Fixed
 
 - Add top margin to dateline preceded by byline in hgroup in TEI v2 styles.
+- Prevent Express's default error handler from exposing stack traces in production SSR builds when `NODE_ENV` is unset or set to a non-production value.
 
 
 

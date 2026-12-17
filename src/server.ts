@@ -136,6 +136,12 @@ export function configureSsrMiddleware(app: express.Express, options: SsrMiddlew
   const trustAddress = app.get('trust proxy fn') as (address: string) => boolean;
   app.set('trust proxy', (address: string, hop: number) => hop < options.trustProxyHops && trustAddress(address));
 
+  // Set response headers before static files, probes, rate limiting and Angular.
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    next();
+  });
+
   // Only trusted immediate peers may supply the forwarded host/protocol used by our
   // origin helper and Angular. Express resolves client IPs through its trust function;
   // Angular filters other forwarding headers according to trustProxyHeaders.

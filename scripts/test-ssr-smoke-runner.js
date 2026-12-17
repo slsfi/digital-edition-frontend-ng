@@ -10,7 +10,7 @@
  *   - Rejection of empty SSR content, protected SSR content, and unexpected redirects.
  *   - Expected permanent redirects require the correct status and Location header.
  *   - Explicit Host/proxy headers through both HTTP request implementations.
- *   - Rejection of X-Powered-By and nginx version disclosure.
+ *   - Rejection of missing or duplicate nosniff headers, X-Powered-By and nginx version disclosure.
  *   - Code-owned RegExp checks and literal-only JSON case-file validation.
  *
  * Creates a temporary local HTTP server and JSON fixtures, and invokes the smoke
@@ -79,6 +79,7 @@ async function main() {
   // headers cannot hide a broken default-language or proxy-origin contract.
   const server = http.createServer((req, res) => {
     res.setHeader('Content-Type', 'text/html');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Vary', 'User-Agent');
     if (req.url === '/redirect') {
       res.writeHead(302, { Location: '/rendered' });
@@ -92,8 +93,12 @@ async function main() {
     } else if (req.url === '/shell') {
       res.end(csrHtml);
     } else if (req.url === '/exposed-headers') {
+      res.removeHeader('X-Content-Type-Options');
       res.setHeader('X-Powered-By', 'Express');
       res.setHeader('Server', 'nginx/1.30.0');
+      res.end(ssrHtml);
+    } else if (req.url === '/duplicate-nosniff') {
+      res.appendHeader('X-Content-Type-Options', 'nosniff');
       res.end(ssrHtml);
     } else {
       res.setHeader('Server', 'nginx');
@@ -122,8 +127,12 @@ async function main() {
       assert.equal(exposed.passed, false);
       assert.ok(exposed.errors.some(error => error.includes('X-Powered-By')));
       assert.ok(exposed.errors.some(error => error.includes('nginx version')));
+      assert.ok(exposed.errors.some(error => error.includes('X-Content-Type-Options')));
+      const duplicate = await runTest(baseUrl, 5000, { ...testCase, route: '/duplicate-nosniff', headers });
+      assert.equal(duplicate.passed, false);
+      assert.ok(duplicate.errors.some(error => error.includes('X-Content-Type-Options')));
     }
-    console.log('PASS: response checks reject X-Powered-By and nginx version disclosure');
+    console.log('PASS: response checks require one nosniff header and reject X-Powered-By and nginx version disclosure');
 
     const redirectCase = {
       name: 'Permanent redirect', route: '/permanent-redirect', renderMode: 'none',

@@ -63,9 +63,12 @@ async function main() {
   const browserFolder = path.join(fixture, 'browser');
   const maxAgeByFile = {
     'index.csr.html': 0,
+    'manifest.webmanifest': 0,
     'robots.txt': 0,
     'sitemap.txt': 0,
-    'favicon.ico': 0,
+    'favicon.ico': 86400,
+    'assets/icon/favicon.ico': 86400,
+    'assets/theme.css': 86400,
     'assets/image.png': 86400,
     'assets/data.json': 86400,
     'svg/book.svg': 86400,
@@ -217,7 +220,7 @@ async function main() {
         }
         assert.equal(calls.length, 0);
       });
-      await check('an unchanged CSR shell revalidates without rendering or consuming SSR quota', async () => {
+      await check('the default static handler revalidates an unchanged file without consuming SSR quota', async () => {
         const route = '/deutsch/index.csr.html';
         const etag = (await request(route)).headers.get('etag');
         assert.ok(etag);

@@ -209,6 +209,7 @@ function staticFiles(browserFolder: string): express.Router {
   const router = express.Router();
 
   // These files can change without a new filename. Match nginx's one-day cache.
+  router.get('/favicon.ico', express.static(browserFolder, { maxAge: '1d' }));
   for (const directory of ['static-html', 'assets', 'svg']) {
     router.use('/' + directory, express.static(join(browserFolder, directory), {
       maxAge: '1d', index: false, redirect: false
@@ -218,13 +219,12 @@ function staticFiles(browserFolder: string): express.Router {
   // Missing static HTML must return here so Angular's wildcard 404 page is not bootstrapped.
   router.use('/static-html', (_req, res) => res.status(404).send('File not found'));
 
-  // Revalidate the CSR shell, robots.txt, sitemap.txt and favicon.ico on reuse.
-  // Their URLs stay the same across builds, even when the shell references new bundles.
-  router.get(['/index.csr.html', '/robots.txt', '/sitemap.txt', '/favicon.ico'],
-    express.static(browserFolder, { maxAge: 0 }));
+  // Match nginx's long-lived bundles and fonts at the locale root or under media/.
+  router.get(/^\/(?:media\/)?[^/]+\.(?:js|css|woff2?|ttf|otf|eot)$/,
+    express.static(browserFolder, { maxAge: '1y', index: false, redirect: false }));
 
-  // Other browser output is intended to be hashed and can use long-term caching.
-  router.use(express.static(browserFolder, { maxAge: '1y', index: false, redirect: false }));
+  // Keep Express's default revalidation behavior for other files.
+  router.use(express.static(browserFolder, { index: false, redirect: false }));
 
   // Missing static files should return 404 without rendering or consuming SSR quota.
   const staticExtensions = new Set([

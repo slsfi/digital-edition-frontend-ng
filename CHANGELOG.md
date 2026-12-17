@@ -28,6 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - Enable `gzip_vary on` in nginx so caches distinguish compressed and uncompressed responses. Set `gzip_proxied any` to allow gzip for requests with a `Via` header regardless of cache policy. Remove the redundant `gzip_types text/html` line from `nginx.conf`.
 - Stop adding the unused `X-NginX-Proxy` header to requests that nginx forwards to Express.
 - Simplify caching for `/robots.txt` and `/sitemap.txt` in nginx to a single `Cache-Control: no-store` header and remove the redundant `Expires` header.
+- Cache `favicon.ico` for one day in both nginx and Express, with or without a locale prefix.
 - Update `nginx` to 1.30.9.
 - Deps: update `@angular/cli` to 22.3.2 and `@angular/core` to 22.3.3.
 - Deps: update `@ionic/angular` and `@ionic/angular-server` to 9.1.1.
@@ -43,7 +44,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - Prevent Express's default error handler from exposing stack traces in production SSR builds when `NODE_ENV` is unset or set to a non-production value.
 - Fix nginx 404s for unprefixed font URLs under `/media/` and apply the same cache policies to static assets, bundles and fonts with or without a locale prefix.
 - Return 404 directly from Express for missing JavaScript and CSS files and all missing files under `/assets/` and `/svg/`, avoiding Angular rendering and SSR rate-limit usage.
-- Fix year-long caching of unversioned files in Express. Set `max-age=0` for `index.csr.html` so clients can revalidate the shell after a deployment, and cache files under `/svg/` for one day.
+- Limit Express's one-year cache to JavaScript, CSS and font files at the browser root or directly under `media/`. Cache files under `/svg/` for one day and use Express's default revalidation policy for other files without a specific cache rule.
 
 
 

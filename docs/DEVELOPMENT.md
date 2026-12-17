@@ -39,6 +39,7 @@ Express sets `X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-orig
 
 | Unprefixed URL | Locale-prefixed URL | Cache policy |
 | --- | --- | --- |
+| `/favicon.ico` | `/sv/favicon.ico` | One day |
 | `/assets/images/cover.jpg` | `/sv/assets/images/cover.jpg` | One day, also for files under `static-html/` and `svg/` |
 | `/main-HASH.js` | `/sv/main-HASH.js` | One year, immutable |
 | `/styles-HASH.css` | `/sv/styles-HASH.css` | One year, immutable |
@@ -68,7 +69,7 @@ For requests that reach Node, [`src/server.ts`](../src/server.ts) combines the c
 
 Express serves static files and probes before the limiter. Missing files under `/assets/`, `/svg/` and `/static-html/` return 404 immediately, regardless of extension. The same applies to known static extensions such as `.js` and `.css` elsewhere, except under `/ebook/` where filenames can be application routes. These rules apply with and without a locale prefix.
 
-When Express serves `index.csr.html` directly, it sends `Cache-Control: public, max-age=0` so clients can revalidate the shell before reusing its references to hashed bundles. Express uses the same policy for `robots.txt`, `sitemap.txt` and `favicon.ico`. It caches files under `/assets/`, `/svg/` and `/static-html/` for one day and hashed bundles and fonts for one year.
+Express uses the same one-day and one-year cache lifetimes as nginx for the files in the [static routing table](#static-routing-and-caching). Other files, including `index.csr.html`, `robots.txt` and `sitemap.txt`, use the Express static middleware's default `Cache-Control: public, max-age=0`. Both servers serve direct requests for `index.csr.html` as ordinary static files. Angular reads the shell internally for client-rendered routes.
 
 The Express middleware also checks the immediate peer before accepting `X-Forwarded-Host` and `X-Forwarded-Proto`. This is a narrow check of those two origin headers. Express handles the client-IP chain, and Angular filters unsupported forwarding headers, including `Forwarded` and `X-Forwarded-Prefix`. The peer check uses a trust function compiled at startup, with no per-request network lookup or scan of all headers. In the standard `HAProxy -> nginx -> Node` chain, nginx is the immediate peer; the check also protects alternate paths to Node.
 

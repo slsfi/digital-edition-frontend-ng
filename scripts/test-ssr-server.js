@@ -12,6 +12,7 @@
  * Coverage:
  *   - Express production error handling when NODE_ENV is unset.
  *   - Malformed requests rejected by the built SSR handler.
+ *   - Rate-limit window validation at startup, including the Node timer maximum.
  *   - Configured locale paths, default-language fallbacks, and deployment prefixes.
  *   - Static files/probes bypassing Angular and the SSR rate limiter.
  *   - Static caching, missing-file responses, and dynamic ebook fall-through.
@@ -41,10 +42,11 @@ const { pathToFileURL } = require('node:url');
 async function main() {
   // Exercise the standalone production build without relying on Docker's NODE_ENV.
   delete process.env.NODE_ENV;
-  // Keep a local limit override from throttling the malformed-request cases.
+  // Keep local rate-limit overrides out of the built app checks.
   delete process.env.SSR_RATE_LIMIT_LIMIT;
-  const { app: productionApp, configureSsrMiddleware } =
-    await import(pathToFileURL(path.resolve(__dirname, '../dist/app/server/server.mjs')));
+  delete process.env.SSR_RATE_LIMIT_WINDOW_MS;
+  const serverUrl = pathToFileURL(path.resolve(__dirname, '../dist/app/server/server.mjs'));
+  const { app: productionApp, configureSsrMiddleware } = await import(serverUrl);
   const { getServerLocales, getDefaultServerLocale, localizeRequestUrl } =
     await import(pathToFileURL(path.resolve(__dirname, '../src/ssr/server-locales.ts')));
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'ssr-server-'));
@@ -60,6 +62,20 @@ async function main() {
     const target = path.join(directory, file);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, content);
+  }
+  /** Exercise the built app over HTTP, preserving raw paths and Host headers. */
+  async function withBuiltServer(app, test) {
+    const server = app.listen(0, '127.0.0.1');
+    try {
+      await once(server, 'listening');
+      await test(async options => {
+        const request = http.get({ host: '127.0.0.1', port: server.address().port, ...options });
+        const [response] = await once(request, 'response');
+        return { status: response.statusCode, headers: response.headers, body: await text(response) };
+      });
+    } finally {
+      await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+    }
   }
   const project = {
     i18n: { sourceLocale: 'aa', locales: { fr: { subPath: 'francais' }, de: { subPath: 'deutsch' } } },
@@ -151,22 +167,44 @@ async function main() {
       if (productionApp.get('trust proxy fn')('127.0.0.1', 0)) {
         cases.push({ path: '/about', headers: { 'X-Forwarded-Proto': 'https:' } });
       }
-      const server = productionApp.listen(0, '127.0.0.1');
-      try {
-        await once(server, 'listening');
+      await withBuiltServer(productionApp, async request => {
         for (const testCase of cases) {
-          const request = http.get({ host: '127.0.0.1', port: server.address().port, ...testCase });
-          const [response] = await once(request, 'response');
-          assert.equal(response.statusCode, 400, JSON.stringify(testCase));
+          const response = await request(testCase);
+          assert.equal(response.status, 400, JSON.stringify(testCase));
           assert.match(response.headers['content-type'], /^text\/plain\b/);
-          assert.equal(await text(response), 'Bad Request');
+          assert.equal(response.body, 'Bad Request');
           assert.equal(response.headers['x-content-type-options'], 'nosniff');
           assert.equal(response.headers['referrer-policy'], 'strict-origin-when-cross-origin');
         }
-      } finally {
-        await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
-      }
+      });
     });
+    // RateLimit-Policy rounds the window up to whole seconds.
+    for (const [windowMs, expectedSeconds] of [
+      [2_147_483_647, 2_147_484],
+      [2_147_483_648, 60],
+      [0, 60]
+    ]) {
+      await check(`SSR_RATE_LIMIT_WINDOW_MS=${windowMs} sets a ${expectedSeconds}-second rate-limit policy`, async () => {
+        // A distinct module URL runs startup again with this case's environment.
+        let app;
+        process.env.SSR_RATE_LIMIT_WINDOW_MS = String(windowMs);
+        process.env.SSR_RATE_LIMIT_LIMIT = '1';
+        try {
+          app = (await import(`${serverUrl}?windowMs=${windowMs}`)).app;
+        } finally {
+          delete process.env.SSR_RATE_LIMIT_WINDOW_MS;
+          delete process.env.SSR_RATE_LIMIT_LIMIT;
+        }
+        await withBuiltServer(app, async request => {
+          // A malformed path reaches the limiter without needing the content backend.
+          const route = { path: '/about/./section' };
+          const first = await request(route);
+          assert.equal(first.status, 400);
+          assert.equal(first.headers['ratelimit-policy'], `1;w=${expectedSeconds}`);
+          assert.equal((await request(route)).status, 429);
+        });
+      });
+    }
     await check('locale directories and URL paths follow fork configuration', () => {
       assert.deepEqual(locales.map(locale => [locale.code, locale.path]), [['fr', 'francais'], ['de', 'deutsch']]);
       assert.equal(defaultLocale.code, 'fr');

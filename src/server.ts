@@ -61,13 +61,16 @@ if (environment.production) {
   app.set('env', 'production');
 }
 
+// The rate limiter's in-memory store uses Node's setInterval, which takes a signed 32-bit delay.
+const maxRateLimitWindowMs = 2 ** 31 - 1;
+
 // Serve static files and probes before limiting requests that reach the Angular handler.
 configureSsrMiddleware(app, {
   locales,
   defaultLocale,
   trustProxyHops: getInt(config.app?.ssr?.trustProxyHops, 2, 0),
   trustedProxyAddresses: config.app?.ssr?.trustedProxyAddresses ?? ['loopback', 'linklocal', 'uniquelocal'],
-  rateLimitWindowMs: getInt(process.env['SSR_RATE_LIMIT_WINDOW_MS'], 60_000, 1),
+  rateLimitWindowMs: getInt(process.env['SSR_RATE_LIMIT_WINDOW_MS'], 60_000, 1, maxRateLimitWindowMs),
   rateLimitLimit: getInt(process.env['SSR_RATE_LIMIT_LIMIT'], 1200, 1)
 });
 
@@ -264,15 +267,16 @@ function staticFiles(browserFolder: string): express.Router {
 
 /**
  * Reads an integer from a config value or environment-variable string.
- * Missing, invalid, fractional, or below-minimum values use the supplied fallback.
+ * Missing, invalid, fractional, or out-of-range values use the supplied fallback.
  *
  * @param value Raw setting to convert to a number.
  * @param fallback Default used when the setting is absent or invalid.
  * @param minimum Smallest accepted integer, inclusive.
+ * @param maximum Largest accepted integer, inclusive. Defaults to no upper bound.
  * @returns The validated integer or fallback.
  */
-function getInt(value: unknown, fallback: number, minimum: number): number {
+function getInt(value: unknown, fallback: number, minimum: number, maximum = Infinity): number {
   if (value === undefined || value === null || value === '') return fallback;
   const parsed = Number(value);
-  return Number.isInteger(parsed) && parsed >= minimum ? parsed : fallback;
+  return Number.isInteger(parsed) && parsed >= minimum && parsed <= maximum ? parsed : fallback;
 }

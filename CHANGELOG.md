@@ -28,6 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - Update `nginx` to 1.30.9.
 - Deps: update `@angular/cli` to 22.3.2 and `@angular/core` to 22.3.3.
 - Deps: update `marked` to 18.4.2.
+- Deps (dev): update `@types/node` to 24.19.5.
 - Deps (dev): update `jsdom` to 31.3.0.
 
 ### Fixed

@@ -25,6 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - Set `Referrer-Policy: strict-origin-when-cross-origin` in nginx and Express to keep page paths and query strings out of cross-origin referrers.
 - Mount the shared `browser-static` volume and `nginx.conf` read-only in the nginx container. The `web` container retains read-write access to `browser-static`.
 - Update `nginx` to 1.30.9.
+- Deps: update `@angular/cli` to 22.3.2 and `@angular/core` to 22.3.3.
 
 ### Fixed
 

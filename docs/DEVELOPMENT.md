@@ -29,7 +29,7 @@ When updating Angular, compare `src/server.ts`, bootstrap/provider configuration
 
 ## nginx in production
 
-[`compose.yml`](../compose.yml) runs nginx in front of the Node Express server. The containers share the `browser-static` volume: the app's `dist/app/browser/` output is available to nginx at `/static`. nginx serves browser bundles and other static files directly from this volume, keeping those requests out of Node and leaving the app server's resources available for SSR.
+[`compose.yml`](../compose.yml) runs nginx in front of the Node Express server. The `web` container has read-write access to the shared `browser-static` volume at `dist/app/browser/`. nginx mounts that volume at `/static` and [`nginx.conf`](../nginx.conf) at `/etc/nginx/conf.d/default.conf`, both read-only. nginx serves browser bundles and other static files directly from the volume, leaving the app server's resources available for SSR.
 
 Express sets `X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin-when-cross-origin` before serving any responses. nginx hides the upstream copies and sends each header once on all responses, including static files and errors. [`add_header_inherit merge`](https://nginx.org/en/docs/http/ngx_http_headers_module.html#add_header_inherit) keeps both headers in locations that set their own `Cache-Control` headers.
 

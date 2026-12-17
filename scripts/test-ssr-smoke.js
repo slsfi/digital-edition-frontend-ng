@@ -860,9 +860,14 @@ async function runTest(baseUrl, timeoutMs, testCase) {
   if (!response.contentType.toLowerCase().includes('text/html')) {
     errors.push(`Expected Content-Type containing text/html, got ${response.contentType || '(missing)'}`);
   }
-  const contentTypeOptions = response.headers['x-content-type-options'];
-  if (contentTypeOptions?.toLowerCase() !== 'nosniff') {
-    errors.push(`Expected X-Content-Type-Options nosniff, got ${contentTypeOptions || '(missing)'}`);
+  for (const [name, expected] of [
+    ['X-Content-Type-Options', 'nosniff'],
+    ['Referrer-Policy', 'strict-origin-when-cross-origin'],
+  ]) {
+    const actual = response.headers[name.toLowerCase()];
+    if (actual?.toLowerCase() !== expected) {
+      errors.push(`Expected ${name} ${expected}, got ${actual || '(missing)'}`);
+    }
   }
 
   errors.push(...getRenderingErrors(response.body, testCase.renderMode));

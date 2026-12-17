@@ -31,7 +31,7 @@ When updating Angular, compare `src/server.ts`, bootstrap/provider configuration
 
 [`compose.yml`](../compose.yml) runs nginx in front of the Node Express server. The containers share the `browser-static` volume: the app's `dist/app/browser/` output is available to nginx at `/static`. nginx serves browser bundles and other static files directly from this volume, keeping those requests out of Node and leaving the app server's resources available for SSR.
 
-Express sets `X-Content-Type-Options: nosniff` before serving any responses. nginx hides the upstream copy and sends the header once on all responses, including static files and errors. [`add_header_inherit merge`](https://nginx.org/en/docs/http/ngx_http_headers_module.html#add_header_inherit) keeps this header in locations that set their own `Cache-Control` headers.
+Express sets `X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin-when-cross-origin` before serving any responses. nginx hides the upstream copies and sends each header once on all responses, including static files and errors. [`add_header_inherit merge`](https://nginx.org/en/docs/http/ngx_http_headers_module.html#add_header_inherit) keeps both headers in locations that set their own `Cache-Control` headers.
 
 ### Static routing and caching
 
@@ -235,7 +235,8 @@ What the smoke test validates per route:
 
 - HTTP status matches the expected result (`200`, `301` for legacy ebook redirects, or `404` for missing files/pages and disabled auth-only routes); redirects are not followed. Redirect cases also require an exact `Location` header through `expectedLocation`.
 - `Content-Type` contains `text/html`.
-- Responses include exactly one `X-Content-Type-Options: nosniff` header and omit `X-Powered-By`. When testing through nginx, the `Server` header may contain `nginx` but must omit its version. Use `--base-url` to test the proxy, since the default URL connects directly to Express.
+- Responses include `X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin-when-cross-origin` exactly once each.
+- Responses omit `X-Powered-By`. When testing through nginx, the `Server` header may contain `nginx` but must omit its version. Use `--base-url` to test the proxy, since the default URL connects directly to Express.
 - SSR responses contain a populated Angular root and the expected content/SEO snippets. CSR responses contain an empty root without server-rendered protected content; public pages remain SSR with auth enabled.
 - Dynamic responses include `Vary: User-Agent`. Missing static files contain no Angular application or SSR rate-limit headers.
 - Unprefixed home requests use the configured default language (Swedish in the base app), regardless of the `Accept-Language` header.

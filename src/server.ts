@@ -139,6 +139,7 @@ export function configureSsrMiddleware(app: express.Express, options: SsrMiddlew
   // Set response headers before static files, probes, rate limiting and Angular.
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     next();
   });
 

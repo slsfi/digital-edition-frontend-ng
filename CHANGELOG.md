@@ -24,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - Send `X-Content-Type-Options: nosniff` from nginx and Express to prevent MIME type sniffing. The updated `nginx.conf` requires nginx 1.29.3 or later for header inheritance.
 - Set `Referrer-Policy: strict-origin-when-cross-origin` in nginx and Express to keep page paths and query strings out of cross-origin referrers.
 - Mount the shared `browser-static` volume and `nginx.conf` read-only in the nginx container. The `web` container retains read-write access to `browser-static`.
+- Configure nginx to declare UTF-8 in the `Content-Type` header for HTML and other supported text responses.
 - Update `nginx` to 1.30.9.
 - Deps: update `@angular/cli` to 22.3.2 and `@angular/core` to 22.3.3.
 

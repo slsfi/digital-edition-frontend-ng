@@ -137,12 +137,17 @@ test('missing static files return 404 locally without crossing locales', async (
   }
 });
 
-test('crawler documents, other files and dynamic routes keep their existing handling', async () => {
-  for (const file of ['robots.txt', 'sitemap.txt']) {
-    const { body, headers } = await request('/' + file);
+for (const file of ['robots.txt', 'sitemap.txt']) {
+  test(`/${file} serves the default locale with only no-store as its cache policy`, async () => {
+    const { status, body, headers } = await request('/' + file);
+    assert.equal(status, 200);
     assert.equal(body, 'fr-ca ' + file);
-    assert.match(headers.get('cache-control'), /no-store/);
-  }
+    assert.equal(headers.get('cache-control'), 'no-store');
+    assert.equal(headers.get('expires'), null);
+  });
+}
+
+test('other files and dynamic routes keep their existing handling', async () => {
   assert.equal((await request('/favicon.ico')).body, 'fr-ca favicon.ico');
   for (const url of ['/', '/de/about', '/collection/1/text?view=1', '/ebook/book.pdf']) {
     assert.equal((await request(url)).body, 'backend ' + url);

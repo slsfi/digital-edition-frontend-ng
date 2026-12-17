@@ -233,6 +233,7 @@ What the smoke test validates per route:
 
 - HTTP status matches the expected result (`200`, `301` for legacy ebook redirects, or `404` for missing files/pages and disabled auth-only routes); redirects are not followed. Redirect cases also require an exact `Location` header through `expectedLocation`.
 - `Content-Type` contains `text/html`.
+- Responses omit `X-Powered-By`. When testing through nginx, the `Server` header may contain `nginx` but must omit its version. Use `--base-url` to test the proxy, since the default URL connects directly to Express.
 - SSR responses contain a populated Angular root and the expected content/SEO snippets. CSR responses contain an empty root without server-rendered protected content; public pages remain SSR with auth enabled.
 - Dynamic responses include `Vary: User-Agent`. Missing static files contain no Angular application or SSR rate-limit headers.
 - Unprefixed home requests use the configured default language (Swedish in the base app), regardless of the `Accept-Language` header.

@@ -42,6 +42,23 @@ Consider these changes to the shared [TypeScript configuration](../tsconfig.json
 
 - **Enable `noPropertyAccessFromIndexSignature`:** define explicit types for [`src/project/config.ts`](../src/project/config.ts) and other affected dictionary values, then distinguish known properties from dynamic keys before enabling the check.
 
+## Prebuilt collection TOCs and dedicated TOC pages
+
+### Optional JSON prebuild
+
+This work can proceed independently of the UI redesign. Keep live API loading available for editions that need to publish TOC changes without rebuilding and redeploying.
+
+- Fetch each configured public collection's TOC once per build. When `app.i18n.multilingualCollectionTableOfContents` is enabled, fetch each language version once. Share the results across the [sitemap generator](../prebuild-generate-sitemap.js), the [static menu generator](../prebuild-generate-static-collection-menus.js) and future TOC pages. Keep protected data out of public build artifacts.
+- Generate the original JSON tree for the interactive menu and a flattened version in reading order for navigation. Evaluate a compact index for [`TextChangerComponent`](../src/app/components/text-changer/text-changer.component.ts) that retains titles, chapter IDs and positions. Check that previous/next links and document titles match the live TOC.
+- Load these files on demand through [`CollectionTableOfContentsService`](../src/app/services/collection-toc.service.ts). Serve JSON as separate, cacheable assets in the browser. During SSR, read local files directly and cache immutable data across requests by collection and data locale. Keep sorting and selection state private to each request. This avoids repeated backend calls and flattening.
+
+### Dedicated collection TOC pages
+
+For large collections, repeating thousands of links in every SSR response increases HTML size and makes Stencil's document inspection expensive. Forks can already disable the static placeholder with `app.prebuild.staticCollectionMenus: false` while keeping `app.ssr.collectionSideMenu: false`. The interactive browser menu and previous/next links remain available.
+
+- Consider a visible, localized `collection/:collectionID/toc` page linked from every collection page. Decide where to place the link during the redesign. Render ordinary links to enabled front matter, texts and chapters so readers and crawlers can reach them without JavaScript. Consider linked pagination for very large TOCs.
+- Keep the interactive side menu and previous/next navigation on reading pages. Once the dedicated pages provide equivalent discovery, assess retiring the static HTML fragments and their localhost HTTP requests. See [Route prerendering after the redesign](#route-prerendering-after-the-redesign).
+
 ## Route prerendering after the redesign
 
 **Status: postponed in full until the planned UI redesign**, including replacing Ionic with Angular Material and/or custom elements. Investigation completed in October 2026; prerendering has not been enabled in the app.
@@ -58,13 +75,16 @@ Consider these changes to the shared [TypeScript configuration](../tsconfig.json
 
 - **Stage 1:** prerender the home route (`''`) and `content`. `home` is an alias redirect to `''`; preserve its HTTP redirect rather than treating it as another content page. Start with an explicit route allowlist rather than selecting every non-parameterized path: some routes depend on query parameters, authentication, or parameterized lazy children.
 - **Stage 2:** enable prerendering of `collection/:collectionID/introduction` through another config flag. Enumerate configured collection IDs as strings with Angular's `getPrerenderParams()`, respecting introduction feature settings, per-collection exclusions, and actual content availability in each locale. Retain `PrerenderFallback.Server` for introductions outside the generated set.
+- Alongside introductions, allow [dedicated collection TOC pages](#dedicated-collection-toc-pages) to be prerendered independently. Use the same parameter enumeration and server fallback, applying the TOC page's own eligibility rules. Generate each public TOC from validated JSON once per collection and interface locale, even when locales share the source data. If paginated, give each page a distinct route path and enumerate it too.
+- Keep public collection text pages on runtime SSR. Angular can prerender `[innerHTML]` when the content is available at build time, but requests with different `views`, `q` or `position` query parameters receive the same prerendered document for a given path.
 - Proposed settings under `app.prebuild` in [`config.ts`](../src/project/config.ts), **not implemented**:
 
   ```typescript
   prerender: {
     enabled: false,
     routes: ['', 'content'],
-    collectionIntroductions: false
+    collectionIntroductions: false,
+    collectionTocPages: false
   }
   ```
 
@@ -84,6 +104,7 @@ Consider these changes to the shared [TypeScript configuration](../tsconfig.json
 ### Verification and documentation when resumed
 
 - Add generator coverage for flags off/on, auth precedence, feature filtering, parameter enumeration, and exclusions. Validate emitted HTML/content/SEO in every locale and ensure missing backend content fails the build.
+- Check that prerendered TOC pages expose the expected links in the initial HTML, including links between pages if paginated. Verify that direct requests serve the generated HTML without fetching TOC data or rendering the page again.
 - Extend [`test-build-output.js`](../scripts/test-build-output.js), [`test-ssr-smoke.js`](../scripts/test-ssr-smoke.js), and server middleware checks for mixed SSR/prerender/CSR behavior. The smoke runner currently recognizes `ng-server-context="ssr"` only; prerendered roots use `"ssg"`.
 - Verify mobile/desktop initial layouts and browser startup, unprefixed/default-locale handling, redirects, query-driven behavior, SSR fallback, nginx HTML caching, gzip delivery, and removal of stale output when disabled.
 - Document the implemented config in [CONFIGURATION.md](CONFIGURATION.md) and [PROJECT-CUSTOMIZATION.md](PROJECT-CUSTOMIZATION.md), implementation details in [DEVELOPMENT.md](DEVELOPMENT.md), build/deployment implications in [DEPLOYMENT.md](DEPLOYMENT.md), and the released behavior in [CHANGELOG.md](../CHANGELOG.md).

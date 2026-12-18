@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 > [!NOTE]
 > This minor release includes important security hardening for the nginx and Express servers.
+>
 > Project forks must retain their own `backendBaseURL` when merging this release.
 
 ### Added

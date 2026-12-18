@@ -13,7 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 ## [4.3.0] – 2026-12-18
 
 > [!NOTE]
-> This minor release includes important security hardenings for the nginx and Express servers.
+> This minor release includes important security hardening for the nginx and Express servers. Project forks must retain their own `backendBaseURL` when merging this release.
 
 ### Added
 

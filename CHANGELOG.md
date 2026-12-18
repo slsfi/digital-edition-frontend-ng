@@ -15,7 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 > [!NOTE]
 > This minor release includes important security hardening for the nginx and Express servers.
 >
-> Project forks must retain their own `backendBaseURL` when merging this release.
+> When merging this release, project forks should pay particular attention to these two items.
+>
+> - Retain their own `backendBaseURL`.
+> - If using custom development launchers, replace `npm run generate-routes` with `npm run generate-build-data` in their `prestart` and `prestart:<locale>` scripts in `package.json` to enable automatic image dimensions during development.
 
 ### Added
 

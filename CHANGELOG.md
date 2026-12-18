@@ -39,6 +39,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - Deps: update `marked` to 18.4.2.
 - Deps (dev): update `@types/node` to 24.19.5.
 - Deps (dev): update `jsdom` to 31.3.0.
+- Deps: update transitive dependencies.
 
 ### Fixed
 

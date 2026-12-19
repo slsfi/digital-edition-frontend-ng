@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+### Fixed
+
+- Extend footnote marker styling to footnote lists in v1 TEI styles.
+
 
 
 ## [4.3.0] – 2026-12-18

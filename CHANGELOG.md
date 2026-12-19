@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 ### Fixed
 
 - Extend footnote marker styling to footnote lists in v1 TEI styles.
+- Prevent footnote markers with trailing spaces from wrapping in Firefox in both v1 and v2 TEI footnote lists.
 
 
 

@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+### Changed
+
+- Use `MediaCollectionImageApiResponse` to type the images returned by `getSingleMediaCollection()` and consumed by the media collection page.
+
 ### Fixed
 
 - Extend footnote marker styling to footnote lists in v1 TEI styles.

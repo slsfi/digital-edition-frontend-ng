@@ -8,14 +8,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+
+
+## [4.3.1] – 2026-12-22
+
 ### Changed
 
-- Use `MediaCollectionImageApiResponse` to type the images returned by `getSingleMediaCollection()` and consumed by the media collection page.
+- Use `MediaCollectionImageApiResponse` to type the images returned by `getSingleMediaCollection()` and consumed by the media collection page. ([7a98477](https://github.com/slsfi/digital-edition-frontend-ng/commit/7a984773965dfeed633c7d7941fb92011677bc92))
 
 ### Fixed
 
-- Extend footnote marker styling to footnote lists in v1 TEI styles.
-- Prevent footnote markers with trailing spaces from wrapping in Firefox in both v1 and v2 TEI footnote lists.
+- Extend footnote marker styling to footnote lists in v1 TEI styles. ([43975fc](https://github.com/slsfi/digital-edition-frontend-ng/commit/43975fc42d789a9a1ce3b6f88a4d6b7f9639bc08))
+- Prevent footnote markers with trailing spaces from wrapping in Firefox in both v1 and v2 TEI footnote lists. ([ac3783e](https://github.com/slsfi/digital-edition-frontend-ng/commit/ac3783e23ecd3d89e3e981db33ed1ee9db432621))
 
 
 
@@ -1842,7 +1846,8 @@ siteLogoDimensions: {
 
 
 
-[unreleased]: https://github.com/slsfi/digital-edition-frontend-ng/compare/4.3.0...HEAD
+[unreleased]: https://github.com/slsfi/digital-edition-frontend-ng/compare/4.3.1...HEAD
+[4.3.1]: https://github.com/slsfi/digital-edition-frontend-ng/compare/4.3.0...4.3.1
 [4.3.0]: https://github.com/slsfi/digital-edition-frontend-ng/compare/4.2.3...4.3.0
 [4.2.3]: https://github.com/slsfi/digital-edition-frontend-ng/compare/4.2.2...4.2.3
 [4.2.2]: https://github.com/slsfi/digital-edition-frontend-ng/compare/4.2.1...4.2.2

@@ -4,7 +4,11 @@ This directory contains implementation plans and records for migrations in the b
 
 ## Active and planned migrations
 
-No active or planned migration plans are currently recorded here. Deferred work is tracked in the [cross-cutting TODOs](../TODO.md).
+| Migration | Scope | Status |
+| --- | --- | --- |
+| [Folkdiktning song pages and music navigation](song-pages/README.md) | Prepare `folkdiktning-files` and a separate read-only API, then add optional music navigation, scores, playback and downloads to the base app. | [Backend first](song-pages/BACKEND.md) |
+
+Deferred work is tracked in the [cross-cutting TODOs](../TODO.md).
 
 ## Completed migrations
 

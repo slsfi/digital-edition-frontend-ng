@@ -241,8 +241,9 @@
   }
 
   page-introduction[class][class] {
-    --intro-toc-background-color: var(--secondary-toolbar-color);
-    --intro-toc-text-color:       var(--secondary-toolbar-color-contrast);
+    --intro-toc-background-color:     var(--secondary-toolbar-color);
+    --intro-toc-text-color:           var(--secondary-toolbar-color-contrast);
+    --intro-toc-heading2-font-weight: 700;
   }
 
   page-text {

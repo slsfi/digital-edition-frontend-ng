@@ -110,7 +110,7 @@ page-introduction {
 
     h2.heading2 {
       font-size: 1rem;
-      font-weight: 700;
+      font-weight: var(--intro-toc-heading2-font-weight, 700);
       margin: 1.2em 0 0.6em 0;
     }
 

@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+### Added
+
+- Custom CSS variable `--intro-toc-heading2-font-weight` for setting the font weight of heading 2 items in collection introduction table of contents. Defaults to bold.
+
 
 
 ## [4.3.1] – 2026-12-22
